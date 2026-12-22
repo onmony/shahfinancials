@@ -3,34 +3,51 @@ import { ShieldCheck, ExternalLink, Menu, X, Phone } from "lucide-react";
 import { BRAND } from "../lib/data";
 import { trackCallClick } from "../lib/transport";
 import { PrimaryCta } from "./Cta";
+import { ThemeToggle } from "./ThemeToggle";
+import type { SfTheme } from "../lib/sf-theme";
 
 interface HeaderProps {
   onNavigate: (sectionId: string) => void;
+  theme: SfTheme;
+  onThemeChange: (next: SfTheme) => void;
 }
 
 const NAV_ITEMS = [
-  { id: "goal-studio", label: "Goals" },
-  { id: "method", label: "7 Stars" },
-  { id: "founders-fees", label: "About & Fees" },
+  { id: "seven-stars", label: "7 Stars" },
+  { id: "goal-studio", label: "Calculators" },
+  { id: "why-second-opinion", label: "Why Us" },
+  { id: "founders-reviews", label: "Reviews & Fees" },
   { id: "nri", label: "For NRIs" },
 ];
 
-export function Header({ onNavigate }: HeaderProps) {
+export function Header({ onNavigate, theme, onThemeChange }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNav = (id: string) => {
+    const drawerWasOpen = mobileOpen;
     setMobileOpen(false);
+    if (drawerWasOpen) {
+      window.setTimeout(() => onNavigate(id), 40);
+      return;
+    }
     onNavigate(id);
   };
 
   return (
     <header className="sticky top-0 z-40 w-full">
-      {/* Slim Deep Trust Navy AMFI Regulatory Strip */}
-      <div className="bg-[#06121E] text-white/90 text-xs border-b border-[#C6922E]/35">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      {/* Slim Regulatory Trust Strip */}
+      <div
+        className="text-xs border-b"
+        style={{
+          backgroundColor: "var(--sf-header-strip)",
+          borderColor: "rgba(245, 185, 66, 0.28)",
+          color: "rgba(255, 255, 255, 0.9)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-10 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 font-medium text-white">
-              <ShieldCheck className="size-3.5 text-[#C59B43] shrink-0" />
+              <ShieldCheck className="size-3.5 text-[#F5B942] shrink-0" aria-hidden="true" />
               AMFI-Registered Mutual Fund Distributor
             </span>
             <span className="hidden sm:inline text-white/35">|</span>
@@ -42,71 +59,83 @@ export function Header({ onNavigate }: HeaderProps) {
             href={BRAND.amfiVerifyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#E5C98B] hover:text-white underline underline-offset-2 transition-colors"
+            className="inline-flex items-center gap-1 text-[#F5B942] hover:text-white underline underline-offset-2 transition-colors"
           >
             Verify on AMFI
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3" aria-hidden="true" />
           </a>
         </div>
       </div>
 
-      {/* Main Calm Navigation (5 items total) */}
-      <div className="bg-[#081829]/95 backdrop-blur-md border-b border-white/10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Brand Lockup */}
+      {/* Main Sticky Header */}
+      <div
+        className="backdrop-blur-md border-b"
+        style={{
+          backgroundColor: "var(--sf-header-bg)",
+          borderColor: "var(--sf-border)",
+        }}
+      >
+        <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => handleNav("top")}
-            className="flex items-center gap-2.5 text-left focus:outline-none group"
+            className="flex shrink-0 items-center gap-2.5 text-left group cursor-pointer"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#0F4C3A] text-white font-display font-bold text-sm tracking-tight shadow-sm ring-1 ring-[#E5C98B]/50 group-hover:bg-[#146B4A] transition-colors">
+            <span
+              className="flex size-9 items-center justify-center rounded-xl font-display font-extrabold text-sm tracking-tight shadow-sm"
+              style={{
+                background: "linear-gradient(135deg, #0E6B4E 0%, #14855F 100%)",
+                color: "#FFFFFF",
+                boxShadow: "inset 0 0 0 1px rgba(245,185,66,0.45)",
+              }}
+            >
               SF
             </span>
             <span className="flex flex-col leading-tight">
-              <span className="font-display font-bold text-white text-base tracking-tight">
+              <span className="font-display font-bold text-base tracking-tight" style={{ color: "var(--sf-ink)" }}>
                 {BRAND.name}
               </span>
-              <span className="text-[11px] text-[#E5C98B] font-medium">
+              <span className="text-[11px] font-medium" style={{ color: "var(--sf-eyebrow)" }}>
                 {BRAND.tagline}
               </span>
             </span>
           </button>
 
-          {/* Desktop 5-item nav */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="text-sm font-medium transition-opacity hover:opacity-100 opacity-85 cursor-pointer"
+                style={{ color: "var(--sf-ink)" }}
               >
                 {item.label}
               </button>
             ))}
-            <PrimaryCta
-              onClick={() => handleNav("second-opinion")}
-              className="sf-cta-luminous ml-2 px-4 py-2.5 text-sm whitespace-nowrap"
-            >
-              Book Second Opinion
-            </PrimaryCta>
           </nav>
 
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-2">
-            <a
-              href={"tel:" + BRAND.phoneE164}
-              onClick={() => trackCallClick("header_mobile")}
-              aria-label="Call Shah Financial"
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-white/20 bg-white/5 text-white"
-            >
-              <Phone className="size-4" />
-            </a>
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle theme={theme} onChange={onThemeChange} />
+            <div className="hidden md:block">
+              <PrimaryCta
+                onClick={() => handleNav("second-opinion")}
+                className="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm"
+              >
+                Book Free 15-Min Call
+              </PrimaryCta>
+            </div>
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-white/20 bg-white/5 text-white"
+              aria-expanded={mobileOpen}
+              className="lg:hidden inline-flex shrink-0 items-center justify-center size-10 rounded-xl border cursor-pointer"
+              style={{
+                borderColor: "var(--sf-border)",
+                color: "var(--sf-ink)",
+                backgroundColor: "var(--sf-card-soft)",
+              }}
             >
               {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
@@ -114,26 +143,50 @@ export function Header({ onNavigate }: HeaderProps) {
         </div>
 
         {/* Mobile Drawer */}
-        {mobileOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0C2238] px-4 py-4 space-y-2">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNav(item.id)}
-                className="block w-full text-left px-3 py-3 rounded-xl text-sm font-medium text-white hover:bg-white/10"
+        {mobileOpen ? (
+          <div
+            className="lg:hidden border-t px-5 py-4 space-y-3"
+            style={{
+              backgroundColor: "var(--sf-card)",
+              borderColor: "var(--sf-border)",
+            }}
+          >
+            <div className="grid grid-cols-2 gap-2">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNav(item.id)}
+                  className="rounded-xl px-3 py-2.5 text-left text-sm font-medium border cursor-pointer"
+                  style={{
+                    borderColor: "var(--sf-border)",
+                    backgroundColor: "var(--sf-card-soft)",
+                    color: "var(--sf-ink)",
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-2 pt-1">
+              <PrimaryCta
+                onClick={() => handleNav("second-opinion")}
+                className="w-full px-4 py-3 text-sm"
               >
-                {item.label}
-              </button>
-            ))}
-            <PrimaryCta
-              onClick={() => handleNav("second-opinion")}
-              className="w-full px-4 py-3 text-sm"
-            >
-              Book Free 15-Min Second Opinion
-            </PrimaryCta>
+                Book Free 15-Min Second Opinion
+              </PrimaryCta>
+              <a
+                href={"tel:" + BRAND.phoneE164}
+                onClick={() => trackCallClick("mobile_header")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium border"
+                style={{ borderColor: "var(--sf-border)", color: "var(--sf-ink)" }}
+              >
+                <Phone className="size-4" style={{ color: "var(--sf-emerald)" }} aria-hidden="true" />
+                Call {BRAND.phoneDisplay}
+              </a>
+            </div>
           </div>
-        )}
+        ) : null}
       </div>
     </header>
   );

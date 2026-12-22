@@ -11,6 +11,7 @@ interface PrimaryCtaProps {
   className?: string;
   showArrow?: boolean;
   icon?: LucideIcon;
+  forceGold?: boolean;
 }
 
 export function PrimaryCta({
@@ -21,9 +22,19 @@ export function PrimaryCta({
   className = "",
   showArrow = true,
   icon: Icon,
+  forceGold = false,
 }: PrimaryCtaProps) {
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={"sf-cta-primary inline-flex items-center justify-center gap-2 rounded-xl text-center font-semibold leading-tight text-white " + className}>
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={
+        "sf-cta-primary inline-flex items-center justify-center gap-2 rounded-xl text-center font-semibold leading-tight " +
+        (forceGold ? "sf-cta-primary-gold " : "") +
+        className
+      }
+    >
       {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
       <span>{children}</span>
       {showArrow ? <ArrowRight className="size-4 shrink-0" aria-hidden="true" /> : null}
@@ -37,18 +48,30 @@ interface SecondaryCtaProps {
   href?: string;
   icon?: LucideIcon;
   className?: string;
-  tone?: "light" | "ondark";
+  tone?: "auto" | "ondark";
 }
 
-export function SecondaryCta({ children, onClick, href, icon: Icon, className = "", tone = "light" }: SecondaryCtaProps) {
+export function SecondaryCta({
+  children,
+  onClick,
+  href,
+  icon: Icon,
+  className = "",
+  tone = "auto",
+}: SecondaryCtaProps) {
   const classNames =
     "sf-cta-secondary inline-flex items-center justify-center gap-2 rounded-xl text-center font-semibold leading-tight " +
     (tone === "ondark" ? "sf-cta-secondary-ondark " : "") +
     className;
+
   const content = (
     <>
       {Icon ? (
-        <Icon className={"size-4 shrink-0 " + (tone === "ondark" ? "text-white" : "text-[#15803D]")} aria-hidden="true" />
+        <Icon
+          className="size-4 shrink-0"
+          style={{ color: tone === "ondark" ? "#34D399" : "var(--sf-emerald)" }}
+          aria-hidden="true"
+        />
       ) : null}
       <span>{children}</span>
     </>
@@ -69,9 +92,18 @@ export function SecondaryCta({ children, onClick, href, icon: Icon, className = 
   );
 }
 
-export function CtaReassurance({ tone = "light", className = "" }: { tone?: "light" | "dark"; className?: string }) {
+export function CtaReassurance({
+  tone = "auto",
+  className = "",
+}: {
+  tone?: "auto" | "ondark";
+  className?: string;
+}) {
   return (
-    <p className={"text-xs leading-relaxed " + (tone === "dark" ? "text-white/80 " : "text-[#475569] ") + className}>
+    <p
+      className={"text-xs leading-relaxed " + className}
+      style={{ color: tone === "ondark" ? "rgba(255,255,255,0.82)" : "var(--sf-ink-muted)" }}
+    >
       {CTA_REASSURANCE}
     </p>
   );

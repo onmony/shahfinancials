@@ -36,22 +36,24 @@ export async function submitToPlatform(
   }
 }
 
-export function storageGet(key: string): string | null {
+export function readStoredValue(key: string): string | null {
   try {
-    return window.localStorage.getItem(key);
+    return typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
   } catch {
     return null;
   }
 }
 
-export function storageSet(key: string, value: string): void {
+export function writeStoredValue(key: string, value: string): void {
   try {
-    window.localStorage.setItem(key, value);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(key, value);
+    }
   } catch {
-    // ignore storage errors
+    // Ignore private browsing quota errors
   }
 }
 
-export function trackPlatformEvent(_event: string, _props?: Record<string, unknown>): void {
+export function trackPlatformEvent(_eventName: string, _props?: Record<string, unknown>): void {
   // Hook analytics or GTM here on static deployment
 }
