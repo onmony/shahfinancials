@@ -1,566 +1,692 @@
-import { useEffect, useRef, useState } from "react";
-import { Globe2, CheckCircle2, MessageCircle, ArrowRight, ShieldCheck, Phone } from "lucide-react";
-import { BRAND, DISCLAIMERS, type AttachedPlannerNote } from "../lib/data";
-import { formatInrCompact, formatInrFull } from "../lib/finance";
+import { useState, type FormEvent } from "react";
+import {
+  Globe2,
+  MapPin,
+  MessageCircle,
+  CheckCircle2,
+  Phone,
+  Sparkles,
+  FileCheck2,
+} from "lucide-react";
+import {
+  BRAND,
+  FIFTEEN_MIN_DELIVERABLES,
+  NRI_CORRIDORS,
+  NRI_PAIN_POINTS,
+  type AttachedPlannerNote,
+} from "../lib/data";
 import { openTrackedWhatsApp, submitLead, trackCallClick } from "../lib/transport";
-import type { GoalStudioSnapshot } from "./GoalStudio";
+import { useReveal } from "../lib/useReveal";
 import { CtaReassurance, PrimaryCta, SecondaryCta } from "./Cta";
 
 interface NriAndConversionProps {
-  goalSnapshot: GoalStudioSnapshot | null;
-  readinessResult: { score: number; label: string } | null;
   plannerNote: AttachedPlannerNote | null;
-  onJumpToGoalStudio: () => void;
+  onClearPlannerNote: () => void;
+  onJumpToCalculators: () => void;
 }
 
-const NRI_COUNTRIES = ["UAE", "UK", "Australia"] as const;
-
-const FIFTEEN_MIN_DELIVERABLES = [
-  {
-    name: "Fund Overlap & Risk Check",
-    detail: "Where holdings repeat the same stocks, and whether the mix still matches each goal's horizon.",
-  },
-  {
-    name: "Goal-to-SIP Gap Snapshot",
-    detail: "A rupee view of the monthly SIP your inflation-adjusted goals still need.",
-  },
-  {
-    name: "Regular vs Direct Fit Clarity",
-    detail: "A plain answer on whether guided Regular plans or DIY Direct plans fit how your family decides.",
-  },
-];
-
-const GOAL_OPTIONS = [
-  "Portfolio Second Opinion",
-  "Child's Education",
-  "Retirement Planning",
-  "Family Goal Plan",
-  "NRI Wealth & NRE/NRO",
-  "Insurance & Protection",
-];
-
-const SIP_OPTIONS = [
-  "Starting fresh (< Rs 25,000/mo)",
-  "Rs 25,000 - Rs 50,000/mo",
-  "Rs 50,000 - Rs 1,00,000/mo",
-  "Rs 1,00,000+/mo",
-  "Lumpsum Rs 10L - Rs 50L (SIF/MF)",
-  "Lumpsum Rs 50L+ (PMS/AIF)",
-];
-
-const EXISTING_MF_OPTIONS: ("Yes" | "No" | "Not sure")[] = ["Yes", "No", "Not sure"];
-
 export function NriAndConversion({
-  goalSnapshot,
-  readinessResult,
   plannerNote,
-  onJumpToGoalStudio,
+  onClearPlannerNote,
+  onJumpToCalculators,
 }: NriAndConversionProps) {
-  const [nriCountry, setNriCountry] = useState<(typeof NRI_COUNTRIES)[number]>("UAE");
-  const openedAtRef = useRef<number>(Date.now());
+  const { ref: nriRef, visible: nriVisible } = useReveal();
+  const { ref: formRef, visible: formVisible } = useReveal();
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [cityOrCountry, setCityOrCountry] = useState("");
   const [primaryGoal, setPrimaryGoal] = useState("Portfolio Second Opinion");
-  const [sipRange, setSipRange] = useState("Rs 25,000 - Rs 50,000/mo");
-  const [hasExistingMf, setHasExistingMf] = useState<"Yes" | "No" | "Not sure">("Yes");
-  const [preferredTime, setPreferredTime] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [honeypot, setHoneypot] = useState("");
+  const [sipRange, setSipRange] = useState("₹25,000 – ₹1,00,000 / month");
+  const [hasExistingMf, setHasExistingMf] = useState("Yes — existing mutual funds");
+  const [preferredTime, setPreferredTime] = useState("Weekday Evening (IST)");
+  const [notes, setNotes] = useState("");
+  const [consent, setConsent] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (goalSnapshot) {
-      setPrimaryGoal("Family Goal Plan");
-    }
-  }, [goalSnapshot]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
-    setSubmitting(true);
-
-    const toolOutputs: Record<string, unknown> = {};
-    if (goalSnapshot) {
-      toolOutputs.goal_studio = {
-        goals: goalSnapshot.goals.map((g) => g.label + " (" + g.years + "y)"),
-        total_future_corpus: goalSnapshot.totalFutureCorpus,
-        required_monthly_sip: goalSnapshot.totalRequiredSip,
-        current_monthly_sip: goalSnapshot.currentMonthlySip,
-        monthly_sip_gap: goalSnapshot.monthlySipGap,
-        assumed_return_pct: goalSnapshot.expectedReturnPct,
-      };
-    }
-    if (readinessResult) {
-      toolOutputs.readiness_check = readinessResult;
-    }
-
-    const res = await submitLead({
-      eventType: goalSnapshot ? "goal_studio" : "second_opinion",
-      sourceSection: "dual_conversion_form",
-      name,
-      phone,
-      email,
-      cityOrCountry,
-      isNri: primaryGoal === "NRI Wealth & NRE/NRO",
-      primaryGoal,
-      sipRange,
-      hasExistingMf,
-      preferredTime,
-      toolOutputs,
-      consentGiven: consent,
-      honeypot,
-      formOpenedAtMs: openedAtRef.current,
-    });
-
-    setSubmitting(false);
-    if (!res.ok) {
-      setErrorMsg(res.validationError || res.message);
+    setError(null);
+    if (!name.trim()) {
+      setError("Please enter your full name.");
       return;
     }
-    setSubmittedMsg(res.message);
+    if (!phone.trim() || phone.replace(/[^\d]/g, "").length < 8) {
+      setError("Please enter a valid phone or WhatsApp number (with country code for NRIs).");
+      return;
+    }
+    if (!consent) {
+      setError("Please tick the consent box so our team can contact you.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await submitLead({
+        eventType: "second_opinion_form",
+        sourceSection: "second_opinion_form",
+        name,
+        phone,
+        email,
+        cityOrCountry,
+        primaryGoal,
+        sipRange,
+        hasExistingMf,
+        preferredTime,
+        message: notes,
+        plannerSummary: plannerNote ? plannerNote.tool + ": " + plannerNote.summary : undefined,
+        consent,
+      });
+      setConfirmation(res.message);
+    } catch {
+      setError("Could not submit right now. Please tap WhatsApp below for an immediate response.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const postSubmitWhatsApp =
-    "Hello Shah Financial, I just submitted a " +
-    primaryGoal +
-    " request on your website (" +
-    (name || "Family Investor") +
-    ", " +
-    sipRange +
-    "). Prefer to connect on WhatsApp when convenient.";
-
   return (
-    <div>
-      <section id="nri" className="sf-midnight-band py-16 sm:py-20 text-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div>
+    <>
+      {/* Upgrade 7: Belong + iNRI-inspired NRI Desk Showcase */}
+      <section
+        id="nri"
+        className="relative overflow-x-clip py-10 sm:py-14 border-b"
+        style={{
+          background: "var(--sf-band-nri)",
+          borderColor: "var(--sf-border)",
+        }}
+      >
+        {/* Faint dotted world-map & orbit SVG backdrop */}
+        <svg
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-25"
+          viewBox="0 0 1200 520"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M-60 410 C 260 120, 740 80, 1260 320"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeDasharray="6 8"
+            style={{ color: "var(--sf-eyebrow)" }}
+          />
+          <path
+            d="M-40 470 C 340 240, 820 180, 1240 410"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="4 10"
+            style={{ color: "var(--sf-emerald)" }}
+          />
+          {/* Subtle world-map dot clusters */}
+          {[
+            [210, 160], [235, 172], [260, 155], [470, 145], [495, 160], [520, 150],
+            [640, 215], [665, 225], [690, 238], [740, 245], [765, 255], [935, 340], [965, 355], [990, 345],
+          ].map(([cx, cy], idx) => (
+            <circle key={idx} cx={cx} cy={cy} r="3" fill="currentColor" style={{ color: "var(--sf-ink-muted)" }} />
+          ))}
+        </svg>
+
+        <div
+          ref={nriRef}
+          className={
+            "relative space-y-8 sf-reveal " + (nriVisible ? "sf-reveal-visible" : "")
+          }
+        >
+          <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#E5C98B]">
-                  <Globe2 className="size-3.5" />
-                  Dedicated NRI Desk · UAE, UK &amp; Australia
-                </span>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold leading-snug">
-                  Investing in India from abroad should feel simple, compliant, and personal
+              {/* Left: Belong-style Pain-Point Chips + Headline */}
+              <div className="lg:col-span-7 space-y-5">
+                <p
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--sf-emerald)" }}
+                >
+                  <Globe2 className="size-4" aria-hidden="true" />
+                  Dedicated NRI Desk · UAE · UK · Australia
+                </p>
+                <h2 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight" style={{ color: "var(--sf-ink)" }}>
+                  Investing in India from abroad should feel calm, compliant, and effortless
                 </h2>
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                  Whether you are funding parents&apos; care, children&apos;s education, or a future return-to-India retirement corpus, we help NRI families navigate NRE/NRO mutual fund accounts, KYC status updates, and repatriation rules—without flying down to sort paperwork.
+                <p className="text-sm sm:text-base max-w-2xl" style={{ color: "var(--sf-ink-2)" }}>
+                  Living overseas while managing NRE/NRO folios, KYC updates, and your parents&apos; India portfolio
+                  does not have to mean endless paperwork or unanswered bank emails.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs sm:text-sm text-white/90">
-                  {[
-                    "NRE (repatriable) & NRO account clarity",
-                    "Paperless NRI KYC & FATCA guidance",
-                    "Video reviews suited to Gulf, UK & AEST hours",
-                    "Single trusted team in Hyderabad for family support",
-                  ].map((pt) => (
-                    <div key={pt} className="flex items-start gap-2">
-                      <CheckCircle2 className="size-4 text-[#10B981] shrink-0 mt-0.5" />
-                      <span>{pt}</span>
-                    </div>
+                {/* Belong-style tilted pain-point sticker chips */}
+                <div className="flex flex-wrap gap-3 pt-1">
+                  {NRI_PAIN_POINTS.map((chip) => (
+                    <span
+                      key={chip.label}
+                      className={
+                        "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold shadow-sm transition-transform hover:rotate-0 " +
+                        chip.tilt
+                      }
+                      style={{
+                        backgroundColor: "var(--sf-card)",
+                        borderColor: "var(--sf-border-strong)",
+                        color: "var(--sf-ink)",
+                      }}
+                    >
+                      <Sparkles className="size-3.5" style={{ color: "var(--sf-eyebrow)" }} aria-hidden="true" />
+                      {chip.label}
+                    </span>
                   ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <PrimaryCta
+                    icon={MessageCircle}
+                    onClick={() =>
+                      openTrackedWhatsApp(
+                        "nri_desk",
+                        "Hello Shah Financial NRI Desk, I am an NRI (UAE/UK/Australia) looking for a 15-minute review of my India mutual fund portfolio."
+                      )
+                    }
+                    className="px-6 py-3.5 text-sm sm:text-base"
+                  >
+                    Chat with our NRI Desk on WhatsApp
+                  </PrimaryCta>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl bg-white/5 border border-[#E5C98B]/45 p-6 space-y-4 shadow-[0_0_40px_-18px_rgba(229,201,139,0.7)]">
-                <p className="font-display font-semibold text-base text-white">
-                  Need an NRI Portfolio Second Opinion?
-                </p>
-                <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-                  Choose where you live. The WhatsApp note arrives pre-filled, so the NRI desk knows the country and that you came from this section.
-                </p>
-                <div role="group" aria-label="Country of residence" className="flex flex-wrap gap-2">
-                  {NRI_COUNTRIES.map((country) => {
-                    const active = nriCountry === country;
-                    return (
-                      <button
-                        key={country}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setNriCountry(country)}
-                        className={
-                          "px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors " +
-                          (active
-                            ? "bg-[#E5C98B] text-[#0C2238]"
-                            : "bg-transparent text-[#E5C98B] border border-[#E5C98B]/70 hover:bg-[#E5C98B]/15")
-                        }
-                      >
-                        {country}
-                      </button>
-                    );
-                  })}
-                </div>
-                <PrimaryCta
-                  icon={MessageCircle}
-                  onClick={() =>
-                    openTrackedWhatsApp(
-                      "nri_desk_whatsapp",
-                      "Hi Shah Financial NRI Desk, I am based in the " +
-                        nriCountry +
-                        " and would like help with NRE/NRO mutual fund goal planning and a Portfolio Second Opinion. Source: NRI Desk · " +
-                        nriCountry +
-                        "."
-                    )
-                  }
-                  className="sf-cta-luminous w-full px-4 py-3.5 text-sm"
+              {/* Right: Crisp NRI Review Snapshot Data Card */}
+              <div className="lg:col-span-5">
+                <div
+                  className="rounded-2xl border p-6 space-y-4 shadow-xl"
+                  style={{
+                    backgroundColor: "var(--sf-card)",
+                    borderColor: "var(--sf-border-strong)",
+                  }}
                 >
-                  Chat with our NRI Desk on WhatsApp
-                </PrimaryCta>
-                <p className="text-[11px] text-white/75 leading-relaxed">
-                  We reply with a short NRE/NRO checklist before the 15-minute call. No sales pitch.
-                </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--sf-eyebrow)" }}>
+                      NRI Review Snapshot
+                    </p>
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                      style={{ backgroundColor: "var(--sf-emerald-soft)", color: "var(--sf-emerald)" }}
+                    >
+                      15-Min Video Call
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-bold" style={{ color: "var(--sf-ink)" }}>
+                    What we tidy up for NRI families
+                  </h3>
+                  <ul className="space-y-2.5 text-xs sm:text-sm" style={{ color: "var(--sf-ink-2)" }}>
+                    {[
+                      "NRE vs NRO folio structuring & smooth repatriation clarity",
+                      "Updating resident folios to NRI status without panic exits",
+                      "Coordination with your CA on DTAA documentation",
+                      "Single point of contact in Hyderabad for you and your parents",
+                    ].map((line) => (
+                      <li key={line} className="flex items-start gap-2">
+                        <FileCheck2
+                          className="size-4 shrink-0 mt-0.5"
+                          style={{ color: "var(--sf-emerald)" }}
+                          aria-hidden="true"
+                        />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* iNRI-style Continuous Horizontal Corridor Marquee */}
+          <div className="space-y-2">
+            <div className="sf-marquee-viewport" aria-label="NRI corridors we serve">
+              <div className="sf-marquee-track px-5 sm:px-0">
+                {NRI_CORRIDORS.map((corridor) => (
+                  <div
+                    key={corridor.id}
+                    className={
+                      "w-[300px] sm:w-[350px] shrink-0 snap-start rounded-2xl p-6 text-white bg-gradient-to-br shadow-lg border border-white/15 flex flex-col justify-between gap-5 " +
+                      corridor.accent
+                    }
+                  >
+                    <div className="space-y-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0F2942] shadow-sm">
+                        <MapPin className="size-3.5 text-[#0E6B4E]" aria-hidden="true" />
+                        {corridor.pill}
+                      </span>
+                      <div className="space-y-1">
+                        <p className="font-display text-lg font-bold text-white">{corridor.focus}</p>
+                        <p className="text-xs text-white/80 leading-relaxed">{corridor.detail}</p>
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-medium text-[#F5B942] border-t border-white/15 pt-3">
+                      {corridor.cities}
+                    </p>
+                  </div>
+                ))}
+                {NRI_CORRIDORS.map((corridor) => (
+                  <div
+                    key={corridor.id + "-clone"}
+                    aria-hidden="true"
+                    className={
+                      "sf-marquee-clone w-[300px] sm:w-[350px] shrink-0 rounded-2xl p-6 text-white bg-gradient-to-br shadow-lg border border-white/15 flex flex-col justify-between gap-5 " +
+                      corridor.accent
+                    }
+                  >
+                    <div className="space-y-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0F2942] shadow-sm">
+                        <MapPin className="size-3.5 text-[#0E6B4E]" aria-hidden="true" />
+                        {corridor.pill}
+                      </span>
+                      <div className="space-y-1">
+                        <p className="font-display text-lg font-bold text-white">{corridor.focus}</p>
+                        <p className="text-xs text-white/80 leading-relaxed">{corridor.detail}</p>
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-medium text-[#F5B942] border-t border-white/15 pt-3">
+                      {corridor.cities}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Dual Conversion Section */}
-      <section id="second-opinion" className="sf-form-band py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
+      {/* 15-Minute Second Opinion Split Form Section */}
+      <section
+        id="second-opinion"
+        className="py-10 sm:py-14 border-b"
+        style={{
+          backgroundColor: "var(--sf-band-b)",
+          borderColor: "var(--sf-border)",
+        }}
+      >
+        <div
+          ref={formRef}
+          className={
+            "mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-10 space-y-8 sf-reveal " +
+            (formVisible ? "sf-reveal-visible" : "")
+          }
+        >
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--sf-eyebrow)" }}>
               Two Calm Ways to Begin
             </p>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#0F2942]">
-              Request your Free 15-Minute Portfolio Second Opinion
+            <h2 className="font-display text-2xl sm:text-4xl font-extrabold" style={{ color: "var(--sf-ink)" }}>
+              Book Your Free 15-Minute Portfolio Second Opinion
             </h2>
-            <p className="text-sm sm:text-base text-[#475569]">
-              Short, low-friction, and zero sales pressure. Share a few details so our team prepares before we speak.
+            <p className="text-sm sm:text-base" style={{ color: "var(--sf-ink-2)" }}>
+              Share a few details below so Prakash or Darshini Shah&apos;s team prepares before we speak. Zero sales
+              pitch.
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left: Attached Tool Context or Self-Serve Goal Studio Card */}
-            <div className="lg:col-span-5 space-y-5">
-              <div className="rounded-2xl bg-gradient-to-br from-[#0F2942] to-[#0E3F33] text-white p-6 sm:p-7 space-y-4 shadow-xl shadow-[#0F2942]/25">
+            {/* Left: High-contrast Dark Deliverable Card */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="rounded-2xl bg-gradient-to-br from-[#0F243D] to-[#0E3F33] text-white p-6 sm:p-7 space-y-5 shadow-xl border border-white/15">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#E5C98B]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#F5B942]">
                     What You Actually Get in 15 Minutes
                   </p>
                   <p className="text-sm text-white/80">
-                    Three written observations you can keep. Nothing is sold on the call.
+                    Three clear observations you can keep. Nothing is sold on the call.
                   </p>
                 </div>
-                <ol className="space-y-3.5">
-                  {FIFTEEN_MIN_DELIVERABLES.map((item, index) => (
+
+                <ol className="space-y-4">
+                  {FIFTEEN_MIN_DELIVERABLES.map((item, idx) => (
                     <li key={item.name} className="flex items-start gap-3">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#E5C98B] font-display text-xs font-bold text-[#0C2238]">
-                        {index + 1}
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#F5B942] font-display text-xs font-extrabold text-[#0B1628]">
+                        {idx + 1}
                       </span>
                       <div className="space-y-0.5">
-                        <p className="text-sm font-semibold text-white">{item.name}</p>
-                        <p className="text-xs text-white/75 leading-relaxed">{item.detail}</p>
+                        <p className="text-sm font-bold text-white">{item.name}</p>
+                        <p className="text-xs text-white/80 leading-relaxed">{item.detail}</p>
                       </div>
                     </li>
                   ))}
                 </ol>
 
-                {goalSnapshot ? (
-                  <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 space-y-1.5 text-xs text-[#0F4C3A]">
-                    <p className="font-semibold">Goal Studio Summary Attached</p>
-                    <p className="tabular-nums">
-                      Target: {formatInrCompact(goalSnapshot.totalFutureCorpus)} · Required SIP:{" "}
-                      {formatInrFull(goalSnapshot.totalRequiredSip)}/mo · Gap:{" "}
-                      {formatInrFull(goalSnapshot.monthlySipGap)}/mo
-                    </p>
+                {plannerNote ? (
+                  <div className="rounded-xl bg-[#0B1628]/70 border border-[#F5B942]/45 p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#F5B942]">Attached: {plannerNote.tool}</span>
+                      <button
+                        type="button"
+                        onClick={onClearPlannerNote}
+                        className="text-white/70 hover:text-white underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <p className="text-white/90 leading-relaxed">{plannerNote.summary}</p>
                   </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={onJumpToGoalStudio}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-white/30 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    onClick={onJumpToCalculators}
+                    className="w-full rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 px-4 py-3 text-xs font-semibold text-white text-left transition-colors cursor-pointer"
                   >
-                    Want to check your SIP gap first? Open Goal Studio
-                    <ArrowRight className="size-3.5" />
+                    Optional: Want to attach your Goal Studio or Delay Cost numbers? Open Calculators →
                   </button>
                 )}
 
-                {readinessResult && (
-                  <div className="rounded-xl bg-[#FBF7EE] border border-[#E5C98B]/60 p-3.5 text-xs text-[#0F2942]">
-                    <span className="font-semibold">Readiness Score Attached:</span>{" "}
-                    {readinessResult.score}/100 ({readinessResult.label})
-                  </div>
-                )}
-
-                {plannerNote && (
-                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3.5 text-xs text-[#78350F]">
-                    <p className="font-semibold text-[#B45309]">{plannerNote.title}</p>
-                    <p className="mt-1 leading-relaxed">{plannerNote.detail}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="rounded-2xl border border-[#E5C98B]/40 bg-white/80 p-5 space-y-3 text-sm">
-                <p className="font-display font-semibold text-[#0F2942]">
-                  Prefer speaking directly?
-                </p>
-                <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
-                  <SecondaryCta
-                    icon={MessageCircle}
+                <div className="pt-3 border-t border-white/15 flex flex-wrap gap-3 text-xs">
+                  <button
+                    type="button"
                     onClick={() =>
                       openTrackedWhatsApp(
-                        "conversion_sidebar_whatsapp",
-                        "Hello Shah Financial, I would like to book a Free 15-Min Portfolio Second Opinion. Source: Second Opinion."
+                        "second_opinion_card",
+                        "Hello Shah Financial, I would like to schedule a Free 15-Minute Portfolio Second Opinion."
                       )
                     }
-                    className="px-4 py-2.5 text-sm"
+                    className="inline-flex items-center gap-1.5 text-[#34D399] hover:underline font-semibold cursor-pointer"
                   >
-                    Chat on WhatsApp
-                  </SecondaryCta>
-                  <SecondaryCta
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    Prefer WhatsApp?
+                  </button>
+                  <span className="text-white/30">|</span>
+                  <a
                     href={"tel:" + BRAND.phoneE164}
-                    icon={Phone}
-                    onClick={() => trackCallClick("conversion_sidebar_call")}
-                    className="px-4 py-2.5 text-sm"
+                    onClick={() => trackCallClick("second_opinion_card")}
+                    className="inline-flex items-center gap-1.5 text-white/85 hover:text-white font-semibold"
                   >
-                    Call {BRAND.phoneDisplay}
-                  </SecondaryCta>
+                    <Phone className="size-4 text-[#F5B942]" aria-hidden="true" />
+                    {BRAND.phoneDisplay}
+                  </a>
                 </div>
               </div>
             </div>
 
-            {/* Right: Short, Breezy Second Opinion Form */}
-            <div className="lg:col-span-7 rounded-2xl border border-white bg-white p-6 sm:p-8 shadow-xl shadow-[#0F2942]/10">
-              {submittedMsg ? (
-                <div className="py-6 space-y-5 text-center">
-                  <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#ECFDF5] text-[#15803D]">
-                    <CheckCircle2 className="size-7" />
+            {/* Right: Lead Form wired to Shah Financial - Website Leads */}
+            <div
+              className="lg:col-span-7 rounded-2xl border p-6 sm:p-8 shadow-lg"
+              style={{
+                backgroundColor: "var(--sf-card)",
+                borderColor: "var(--sf-border)",
+              }}
+            >
+              {confirmation ? (
+                <div className="py-8 text-center space-y-4">
+                  <div
+                    className="mx-auto flex size-14 items-center justify-center rounded-full"
+                    style={{ backgroundColor: "var(--sf-emerald-soft)", color: "var(--sf-emerald)" }}
+                  >
+                    <CheckCircle2 className="size-8" aria-hidden="true" />
                   </div>
-                  <div className="space-y-2 max-w-md mx-auto">
-                    <h3 className="font-display text-xl font-bold text-[#0F2942]">
-                      Request Received
-                    </h3>
-                    <p className="text-sm text-[#475569] leading-relaxed">{submittedMsg}</p>
-                  </div>
-                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <h3 className="font-display text-2xl font-bold" style={{ color: "var(--sf-ink)" }}>
+                    Second Opinion Request Received
+                  </h3>
+                  <p className="text-sm max-w-md mx-auto leading-relaxed" style={{ color: "var(--sf-ink-2)" }}>
+                    {confirmation}
+                  </p>
+                  <div className="pt-2 flex flex-wrap justify-center gap-3">
                     <SecondaryCta
                       icon={MessageCircle}
-                      onClick={() => openTrackedWhatsApp("post_submit_whatsapp", postSubmitWhatsApp)}
+                      onClick={() =>
+                        openTrackedWhatsApp(
+                          "form_confirmation",
+                          "Hello Shah Financial, I just submitted my 15-Minute Second Opinion request under the name " +
+                            name +
+                            "."
+                        )
+                      }
                       className="px-5 py-3 text-sm"
                     >
-                      Chat on WhatsApp
+                      Say Hello on WhatsApp
                     </SecondaryCta>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSubmittedMsg(null);
-                        setName("");
-                        setPhone("");
-                      }}
-                      className="px-4 py-2.5 rounded-xl text-xs font-medium text-[#475569] hover:bg-[#F3F6F4] cursor-pointer"
-                    >
-                      Submit another enquiry
-                    </button>
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-                  {/* Honeypot field hidden from real visitors */}
-                  <div className="hidden" aria-hidden="true">
-                    <label htmlFor="sf-website-hp">Website</label>
-                    <input
-                      id="sf-website-hp"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={honeypot}
-                      onChange={(e) => setHoneypot(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Primary Goal Chips */}
-                  <div className="space-y-2">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#475569]">
-                      1. What would you like to focus on?
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {GOAL_OPTIONS.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => setPrimaryGoal(opt)}
-                          className={
-                            "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer " +
-                            (primaryGoal === opt
-                              ? "bg-[#0F2942] border-[#0F2942] text-white"
-                              : "bg-[#FAFBF9] border-[#E2E8E4] text-[#475569] hover:border-[#0F4C3A]")
-                          }
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* SIP Range Chips */}
-                  <div className="space-y-2">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#475569]">
-                      2. Monthly SIP or investment range
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {SIP_OPTIONS.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => setSipRange(opt)}
-                          className={
-                            "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer " +
-                            (sipRange === opt
-                              ? "bg-[#0F4C3A] border-[#0F4C3A] text-white"
-                              : "bg-[#FAFBF9] border-[#E2E8E4] text-[#475569] hover:border-[#0F4C3A]")
-                          }
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Existing Mutual Funds */}
-                  <div className="space-y-2">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#475569]">
-                      3. Do you hold existing mutual funds?
-                    </label>
-                    <div className="inline-flex rounded-xl border border-[#E2E8E4] bg-[#FAFBF9] p-1 gap-1">
-                      {EXISTING_MF_OPTIONS.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => setHasExistingMf(opt)}
-                          className={
-                            "px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer " +
-                            (hasExistingMf === opt
-                              ? "bg-white text-[#0F2942] shadow-xs"
-                              : "text-[#64748B] hover:text-[#0F2942]")
-                          }
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Name & Mobile */}
+                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="sf-name" className="block text-xs font-semibold text-[#0F2942]">
+                      <label htmlFor="sf-name" className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
                         Full Name *
                       </label>
                       <input
                         id="sf-name"
                         type="text"
                         required
-                        placeholder="e.g. Rajesh Sharma"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#0F4C3A] focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/15"
+                        placeholder="e.g. Rajesh Kulkarni"
+                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                        style={{
+                          backgroundColor: "var(--sf-input-bg)",
+                          borderColor: "var(--sf-border)",
+                          color: "var(--sf-ink)",
+                        }}
                       />
                     </div>
+
                     <div className="space-y-1.5">
-                      <label htmlFor="sf-phone" className="block text-xs font-semibold text-[#0F2942]">
-                        Mobile / WhatsApp Number *
+                      <label htmlFor="sf-phone" className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                        Phone / WhatsApp *
                       </label>
                       <input
                         id="sf-phone"
                         type="tel"
                         required
-                        placeholder="+91 98492 80280"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#0F4C3A] focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/15 tabular-nums"
+                        placeholder="+91 98XXX XXXXX or +971 / +44"
+                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                        style={{
+                          backgroundColor: "var(--sf-input-bg)",
+                          borderColor: "var(--sf-border)",
+                          color: "var(--sf-ink)",
+                        }}
                       />
                     </div>
                   </div>
 
-                  {/* Optional City & Email */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="sf-city" className="block text-xs font-medium text-[#475569]">
-                        City / Country (optional)
-                      </label>
-                      <input
-                        id="sf-city"
-                        type="text"
-                        placeholder="Hyderabad / Dubai"
-                        value={cityOrCountry}
-                        onChange={(e) => setCityOrCountry(e.target.value)}
-                        className="w-full rounded-xl border border-[#E2E8E4] bg-[#FAFBF9] px-3.5 py-2 text-sm text-[#1E293B] focus:border-[#0F4C3A] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="sf-email" className="block text-xs font-medium text-[#475569]">
-                        Email (optional)
+                      <label htmlFor="sf-email" className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                        Email (Optional)
                       </label>
                       <input
                         id="sf-email"
                         type="email"
-                        placeholder="you@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full rounded-xl border border-[#E2E8E4] bg-[#FAFBF9] px-3.5 py-2 text-sm text-[#1E293B] focus:border-[#0F4C3A] focus:bg-white focus:outline-none"
+                        placeholder="you@example.com"
+                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                        style={{
+                          backgroundColor: "var(--sf-input-bg)",
+                          borderColor: "var(--sf-border)",
+                          color: "var(--sf-ink)",
+                        }}
                       />
                     </div>
+
                     <div className="space-y-1.5">
-                      <label htmlFor="sf-time" className="block text-xs font-medium text-[#475569]">
-                        Best Time (optional)
+                      <label htmlFor="sf-city" className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                        City / Country (if NRI)
                       </label>
                       <input
-                        id="sf-time"
+                        id="sf-city"
                         type="text"
-                        placeholder="Weekday evening"
-                        value={preferredTime}
-                        onChange={(e) => setPreferredTime(e.target.value)}
-                        className="w-full rounded-xl border border-[#E2E8E4] bg-[#FAFBF9] px-3.5 py-2 text-sm text-[#1E293B] focus:border-[#0F4C3A] focus:bg-white focus:outline-none"
+                        value={cityOrCountry}
+                        onChange={(e) => setCityOrCountry(e.target.value)}
+                        placeholder="e.g. Hyderabad, Dubai, London"
+                        className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                        style={{
+                          backgroundColor: "var(--sf-input-bg)",
+                          borderColor: "var(--sf-border)",
+                          color: "var(--sf-ink)",
+                        }}
                       />
                     </div>
                   </div>
 
-                  {/* Explicit Consent Checkbox (DPDP Act compliant) */}
-                  <label className="flex items-start gap-2.5 text-xs text-[#475569] cursor-pointer">
+                  {/* Primary Focus */}
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                      Primary Focus
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["Portfolio Second Opinion","Retirement & SWP Planning","Child's Higher Education","NRI Mutual Fund Desk (NRE/NRO)","Starting Disciplined SIPs"].map((opt) => {
+                        const active = primaryGoal === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setPrimaryGoal(opt)}
+                            className="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                            style={{
+                              backgroundColor: active ? "var(--sf-rail-active-bg)" : "var(--sf-input-bg)",
+                              borderColor: active ? "var(--sf-rail-bar)" : "var(--sf-border)",
+                              color: "var(--sf-ink)",
+                            }}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Monthly SIP Range */}
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                      Monthly SIP / Investment Range
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["₹10k – ₹25k / mo","₹25k – ₹1L / mo","₹1L+ / mo","Existing portfolio (₹25L+)","Not sure yet"].map((opt) => {
+                        const active = sipRange === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSipRange(opt)}
+                            className="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                            style={{
+                              backgroundColor: active ? "var(--sf-rail-active-bg)" : "var(--sf-input-bg)",
+                              borderColor: active ? "var(--sf-rail-bar)" : "var(--sf-border)",
+                              color: "var(--sf-ink)",
+                            }}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Existing Mutual Funds */}
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                        Existing Mutual Funds?
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {["Yes — existing mutual funds","Mostly FDs / Bank deposits","Starting fresh","Not sure"].map((opt) => {
+                          const active = hasExistingMf === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setHasExistingMf(opt)}
+                              className="rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                              style={{
+                                backgroundColor: active ? "var(--sf-rail-active-bg)" : "var(--sf-input-bg)",
+                                borderColor: active ? "var(--sf-rail-bar)" : "var(--sf-border)",
+                                color: "var(--sf-ink)",
+                              }}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Preferred Call Slot */}
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                        Preferred Call Slot
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {["Weekday Morning (IST)","Weekday Afternoon (IST)","Weekday Evening (IST)","Saturday (IST / NRI Friendly)"].map((opt) => {
+                          const active = preferredTime === opt;
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setPreferredTime(opt)}
+                              className="rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                              style={{
+                                backgroundColor: active ? "var(--sf-rail-active-bg)" : "var(--sf-input-bg)",
+                                borderColor: active ? "var(--sf-rail-bar)" : "var(--sf-border)",
+                                color: "var(--sf-ink)",
+                              }}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="sf-notes" className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                      Anything specific you would like us to check? (Optional)
+                    </label>
+                    <textarea
+                      id="sf-notes"
+                      rows={2}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="e.g. Overlapping equity funds, NRI KYC update, or retirement SWP plan..."
+                      className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                      style={{
+                        backgroundColor: "var(--sf-input-bg)",
+                        borderColor: "var(--sf-border)",
+                        color: "var(--sf-ink)",
+                      }}
+                    />
+                  </div>
+
+                  <label className="flex items-start gap-2.5 text-xs cursor-pointer" style={{ color: "var(--sf-ink-2)" }}>
                     <input
                       type="checkbox"
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
-                      className="mt-0.5 size-4 rounded border-[#CBD5E1] accent-[#0F4C3A]"
+                      className="mt-0.5 size-4 rounded accent-[#0E6B4E]"
                     />
                     <span>
-                      I consent to Shah Financial contacting me by phone, SMS, email, or WhatsApp regarding my enquiry, in line with the{" "}
-                      <a
-                        href={BRAND.privacyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0F4C3A] underline underline-offset-2"
-                      >
-                        Privacy Policy
-                      </a>
-                      .
+                      I agree to be contacted by Shah Financial (AMFI ARN-158495 / ARN-118122) by phone or WhatsApp
+                      regarding my enquiry.
                     </span>
                   </label>
 
-                  {errorMsg && (
-                    <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-xs font-medium text-[#B45309]">
-                      {errorMsg}
-                    </div>
-                  )}
+                  {error ? (
+                    <p
+                      role="alert"
+                      className="rounded-xl px-4 py-2.5 text-xs font-semibold"
+                      style={{ backgroundColor: "var(--sf-danger-soft)", color: "var(--sf-danger)" }}
+                    >
+                      {error}
+                    </p>
+                  ) : null}
 
-                  <PrimaryCta
-                    type="submit"
-                    disabled={submitting}
-                    showArrow={!submitting}
-                    className="sf-cta-luminous w-full px-6 py-3.5 text-sm sm:text-base"
-                  >
-                    {submitting ? "Submitting Request..." : "Get My Portfolio Second Opinion"}
-                  </PrimaryCta>
-                  <CtaReassurance className="text-center" />
-
-                  <div className="flex items-center justify-center gap-2 text-[11px] text-[#64748B]">
-                    <ShieldCheck className="size-3.5 text-[#0F4C3A]" />
-                    <span>{DISCLAIMERS.mutualFund}</span>
+                  <div className="space-y-2 pt-1">
+                    <PrimaryCta
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full px-4 sm:px-6 py-4 text-xs sm:text-base whitespace-nowrap"
+                    >
+                      {submitting ? "Confirming Your Request..." : "Book Free 15-Min Second Opinion"}
+                    </PrimaryCta>
+                    <CtaReassurance className="text-center" />
                   </div>
                 </form>
               )}
@@ -568,6 +694,48 @@ export function NriAndConversion({
           </div>
         </div>
       </section>
-    </div>
+
+      {/* Single High-Contrast Closing CTA Band (always deep navy + luminous Gold CTA) */}
+      <section className="bg-gradient-to-br from-[#081526] via-[#0F243D] to-[#0E3A2F] text-white py-12 sm:py-16">
+        <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-10 text-center space-y-5">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#F5B942]">
+            Start With One Calm Conversation
+          </p>
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold max-w-3xl mx-auto leading-tight">
+            Fifteen minutes today can save years of silent portfolio overlap and missed compounding.
+          </h2>
+          <p className="text-sm sm:text-base text-white/80 max-w-xl mx-auto">
+            Speak directly with Prakash &amp; Darshini Shah&apos;s practice in Hyderabad — in person, over video, or on
+            WhatsApp.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <PrimaryCta
+              forceGold
+              onClick={() => {
+                const el = document.getElementById("second-opinion");
+                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="w-full sm:w-auto px-7 py-4 text-sm sm:text-base"
+            >
+              Book Free 15-Min Second Opinion
+            </PrimaryCta>
+            <SecondaryCta
+              tone="ondark"
+              icon={MessageCircle}
+              onClick={() =>
+                openTrackedWhatsApp(
+                  "closing_band",
+                  "Hello Shah Financial, I would like to book a Free 15-Minute Portfolio Second Opinion."
+                )
+              }
+              className="w-full sm:w-auto px-6 py-4 text-sm sm:text-base"
+            >
+              Chat on WhatsApp
+            </SecondaryCta>
+          </div>
+          <CtaReassurance tone="ondark" />
+        </div>
+      </section>
+    </>
   );
 }

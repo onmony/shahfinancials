@@ -1,207 +1,361 @@
-import { useMemo, useState } from "react";
-import { BadgeCheck, MessageCircle, Phone, ShieldCheck, Star } from "lucide-react";
-import { BRAND, GOOGLE_REVIEWS } from "../lib/data";
+import { useEffect, useRef, useState } from "react";
+import {
+  ShieldCheck,
+  Award,
+  Star,
+  Globe2,
+  MessageCircle,
+  Phone,
+  Clock,
+  ArrowRight,
+  Sparkles,
+} from "lucide-react";
+import { BRAND } from "../lib/data";
 import { calcCostOfDelay, formatInrCompact, formatInrFull } from "../lib/finance";
 import { openTrackedWhatsApp, trackCallClick } from "../lib/transport";
 import { CtaReassurance, PrimaryCta, SecondaryCta } from "./Cta";
+import { prefersReducedMotion, subscribeScroll } from "../lib/scrollEngine";
 
 interface HeroProps {
   onNavigate: (sectionId: string) => void;
-  onOpenCostOfDelay: () => void;
+  onOpenDelayTab: (targetCorpus: number) => void;
 }
 
-const WAIT_CHOICES = [1, 3, 5] as const;
-
-const CREDENTIALS = [
-  { icon: ShieldCheck, label: "AMFI-registered distributor" },
-  { icon: BadgeCheck, label: BRAND.registrations.prakash.arn + " · " + BRAND.registrations.darshini.arn },
-  { icon: BadgeCheck, label: "PMS " + BRAND.registrations.pmsAprn },
-  { icon: BadgeCheck, label: "CFP & QPFP led" },
+const QUICK_CORPUS_OPTIONS = [
+  { label: "₹50 L", value: 5000000 },
+  { label: "₹1 Cr", value: 10000000 },
+  { label: "₹2 Cr", value: 20000000 },
 ];
 
-export function Hero({ onNavigate, onOpenCostOfDelay }: HeroProps) {
-  const [waitYears, setWaitYears] = useState<(typeof WAIT_CHOICES)[number]>(3);
-  const delayRows = useMemo(() => calcCostOfDelay(10000000, 12, 15), []);
-  const startToday = delayRows[0];
-  const waited = delayRows.find((row) => row.delayYears === waitYears) || delayRows[2];
+export function Hero({ onNavigate, onOpenDelayTab }: HeroProps) {
+  const heroInnerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return subscribeScroll(() => {
+      const el = heroInnerRef.current;
+      if (!el) return;
+      if (prefersReducedMotion()) {
+        el.style.transform = "";
+        return;
+      }
+      const sy = Math.max(0, window.scrollY || 0);
+      const t = Math.min(1, sy / 600);
+      // Gentle depth only; hero text never dims.
+      el.style.transform = "translate3d(0, " + (t * -22).toFixed(1) + "px, 0)";
+    });
+  }, []);
+  const [targetCorpus, setTargetCorpus] = useState(10000000);
+  const scenarios = calcCostOfDelay(targetCorpus, 12, 15);
+  const today = scenarios[0];
+  const wait3 = scenarios[2];
+  const wait5 = scenarios[3];
 
   return (
-    <section id="top">
-      <div className="sf-hero-band relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-20 text-white">
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#E5C98B]/40 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-[#F8F1DE] backdrop-blur-sm">
-                <span className="size-2 rounded-full bg-[#34D399]" />
-                <span>Hyderabad &amp; NRI Families</span>
-                <span className="text-white/35">·</span>
-                <span className="text-[#E5C98B] font-semibold">CFP &amp; QPFP Led</span>
-              </div>
+    <section
+      id="top"
+      className="relative overflow-x-clip border-b"
+      style={{
+        background: "var(--sf-band-hero)",
+        borderColor: "var(--sf-border)",
+      }}
+    >
+      {/* Wealthy-inspired subtle ambient dot grid */}
+      <div className="sf-hero-dots pointer-events-none absolute inset-0 opacity-75" aria-hidden="true" />
 
-              <div className="space-y-3">
-                <p className="text-sm sm:text-base font-medium text-[#E5C98B]">
-                  Scattered mutual funds, overlapping SIPs, and market noise?
-                </p>
-                <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.12] pb-1">
-                  Turn scattered savings into{" "}
-                  <span className="text-[#E5C98B]">calm, goal-linked wealth</span>{" "}
-                  for your family.
-                </h1>
-              </div>
-
-              <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-xl">
-                We help salaried professionals, doctors, first-generation business owners, and NRI families map every rupee to real life milestones — with transparent regular-plan disclosures and steady human guidance.
-              </p>
-
-              <div className="space-y-3 pt-1">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <PrimaryCta
-                    onClick={() => onNavigate("second-opinion")}
-                    className="sf-cta-luminous w-full sm:w-auto px-6 py-3.5 text-sm sm:text-base"
-                  >
-                    Book Free 15-Min Second Opinion
-                  </PrimaryCta>
-                  <SecondaryCta
-                    tone="ondark"
-                    onClick={() => onNavigate("goal-studio")}
-                    className="w-full sm:w-auto px-5 py-3.5 text-sm sm:text-base"
-                  >
-                    Try Goal Studio
-                  </SecondaryCta>
-                </div>
-                <CtaReassurance tone="dark" />
-                <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
-                  <SecondaryCta
-                    tone="ondark"
-                    icon={MessageCircle}
-                    onClick={() =>
-                      openTrackedWhatsApp(
-                        "hero_whatsapp",
-                        "Hello Shah Financial, I would like a Free 15-Min Portfolio Second Opinion for my family. Source: Hero."
-                      )
-                    }
-                    className="w-full sm:w-auto px-4 py-2.5 text-sm"
-                  >
-                    Chat on WhatsApp
-                  </SecondaryCta>
-                  <SecondaryCta
-                    tone="ondark"
-                    href={"tel:" + BRAND.phoneE164}
-                    icon={Phone}
-                    onClick={() => trackCallClick("hero_call")}
-                    className="w-full sm:w-auto px-4 py-2.5 text-sm"
-                  >
-                    Call {BRAND.phoneDisplay}
-                  </SecondaryCta>
-                </div>
-              </div>
-
-              <div className="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm text-white/80">
-                <span className="sr-only">5 stars.</span>
-                <span className="inline-flex items-center gap-0.5 text-[#E5C98B]" aria-hidden="true">
-                  <Star className="size-3.5 fill-[#E5C98B]" />
-                  <Star className="size-3.5 fill-[#E5C98B]" />
-                  <Star className="size-3.5 fill-[#E5C98B]" />
-                  <Star className="size-3.5 fill-[#E5C98B]" />
-                  <Star className="size-3.5 fill-[#E5C98B]" />
-                </span>
-                <span className="font-semibold text-white">{GOOGLE_REVIEWS.summaryLabel}</span>
-                <span>· {GOOGLE_REVIEWS.countLabel}</span>
-              </div>
+      <div
+        ref={heroInnerRef}
+        data-scrub-group
+        className="relative mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-10 pt-10 sm:pt-14 pb-10 sm:pb-12"
+        style={{ transition: "none" }}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Copy + 2 Sharp CTAs */}
+          <div className="lg:col-span-7 space-y-6">
+            <div
+              data-scrub
+              className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold border"
+              style={{
+                backgroundColor: "var(--sf-gold-soft)",
+                borderColor: "var(--sf-border-strong)",
+                color: "var(--sf-eyebrow)",
+              }}
+            >
+              <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+              CFP &amp; QPFP Led · Hyderabad &amp; NRI Families
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/15 bg-white text-[#1E293B] shadow-2xl shadow-black/30 overflow-hidden">
-                <div className="bg-[#0F2942] px-6 py-4 text-white">
-                  <p className="text-[11px] uppercase tracking-wider text-[#E5C98B] font-semibold">
-                    Illustrative · same goal, later start
-                  </p>
-                  <p className="font-display font-semibold text-base mt-0.5">
-                    What waiting does to a {formatInrCompact(10000000)} goal
-                  </p>
-                </div>
+            <h1
+              data-scrub
+              className="font-display text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold leading-[1.09] tracking-tight"
+              style={{ color: "var(--sf-ink)" }}
+            >
+              Calm, goal-linked wealth management for families who want{" "}
+              <span style={{ color: "var(--sf-eyebrow)" }}>clarity over market noise.</span>
+            </h1>
 
-                <div className="p-6 space-y-4">
-                  <div role="group" aria-label="Years of delay to preview" className="flex flex-wrap gap-2">
-                    {WAIT_CHOICES.map((years) => {
-                      const active = waitYears === years;
-                      return (
-                        <button
-                          key={years}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setWaitYears(years)}
-                          className={
-                            "px-3 py-2 rounded-full text-xs font-semibold cursor-pointer transition-colors " +
-                            (active
-                              ? "bg-[#0F2942] text-white"
-                              : "bg-[#F3F6F4] text-[#475569] hover:text-[#0F2942]")
-                          }
-                        >
-                          Wait {years} {years === 1 ? "year" : "years"}
-                        </button>
-                      );
-                    })}
-                  </div>
+            <p
+              data-scrub
+              className="text-base sm:text-lg leading-relaxed max-w-2xl"
+              style={{ color: "var(--sf-ink-2)" }}
+            >
+              Stop guessing whether your mutual funds overlap or your SIPs are enough. Sit directly with Prakash Anil Shah (CFP, QPFP) and Darshini Prakash Shah (QPFP) for an honest, zero-pitch 15-minute portfolio second opinion.
+            </p>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-[#ECFDF5] p-3.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0F4C3A]">Start today</p>
-                      <p className="font-display text-lg font-bold text-[#0F2942] mt-1 tabular-nums">
-                        {formatInrFull(startToday.monthlySip)}
-                        <span className="text-xs font-medium text-[#475569]">/mo</span>
-                      </p>
-                      <p className="text-[11px] text-[#475569] mt-1">15 years left</p>
-                    </div>
-                    <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3.5 shadow-[0_0_24px_-8px_rgba(180,83,9,0.45)]">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#B45309]">
-                        Wait {waitYears} {waitYears === 1 ? "year" : "years"}
-                      </p>
-                      <p className="font-display text-lg font-bold text-[#B45309] mt-1 tabular-nums">
-                        {formatInrFull(waited.monthlySip)}
-                        <span className="text-xs font-medium text-[#92400E]">/mo</span>
-                      </p>
-                      <p className="text-[11px] text-[#92400E] mt-1 tabular-nums">
-                        +{formatInrFull(waited.extraMonthlySip)}/mo
-                      </p>
-                    </div>
-                  </div>
+            {/* Exactly 2 crisp buttons */}
+            <div className="space-y-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <PrimaryCta
+                  onClick={() => onNavigate("second-opinion")}
+                  className="px-5 sm:px-6 py-4 text-xs sm:text-base whitespace-nowrap"
+                >
+                  Book Free 15-Min Second Opinion
+                </PrimaryCta>
+                <SecondaryCta
+                  onClick={() => onNavigate("goal-studio")}
+                  className="px-6 py-4 text-sm sm:text-base"
+                >
+                  Try Goal Studio
+                </SecondaryCta>
+              </div>
 
-                  <p className="text-xs text-[#475569] leading-relaxed">
-                    Same {formatInrCompact(10000000)} target. Waiting {waitYears} {waitYears === 1 ? "year" : "years"} raises the monthly SIP by{" "}
-                    <span className="font-semibold text-[#B45309] tabular-nums">{formatInrFull(waited.extraMonthlySip)}</span>.
-                    Illustrative at 12% a year. Not a return promise.
-                  </p>
+              <CtaReassurance />
 
-                  <SecondaryCta onClick={onOpenCostOfDelay} className="w-full px-4 py-3 text-sm">
-                    Open the Cost of Delay calculator
-                  </SecondaryCta>
-                </div>
+              {/* Compact inline WhatsApp & Call links */}
+              <div
+                className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs sm:text-sm font-medium"
+                style={{ color: "var(--sf-ink-2)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    openTrackedWhatsApp(
+                      "hero_inline",
+                      "Hello Shah Financial, I would like to request a Free 15-Minute Portfolio Second Opinion."
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 hover:underline underline-offset-4 cursor-pointer"
+                  style={{ color: "var(--sf-emerald)" }}
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  Chat on WhatsApp
+                </button>
+                <span style={{ color: "var(--sf-border)" }}>|</span>
+                <a
+                  href={"tel:" + BRAND.phoneE164}
+                  onClick={() => trackCallClick("hero_inline")}
+                  className="inline-flex items-center gap-1.5 hover:underline underline-offset-4"
+                  style={{ color: "var(--sf-ink-2)" }}
+                >
+                  <Phone className="size-4" style={{ color: "var(--sf-eyebrow)" }} aria-hidden="true" />
+                  Call {BRAND.phoneDisplay}
+                </a>
               </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div className="sf-credential-band">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex flex-wrap items-center gap-2.5">
-          {CREDENTIALS.map((item) => (
-            <span
-              key={item.label}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C98B]/70 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F2942]"
+          {/* Right: Wealthy-inspired Gently Floating Cost-of-Delay Preview Card */}
+          <div className="lg:col-span-5">
+            <div
+              data-scrub
+              className="sf-float-slow rounded-2xl border p-6 sm:p-7 space-y-5 shadow-2xl"
+              style={{
+                backgroundColor: "var(--sf-card)",
+                borderColor: "var(--sf-border-strong)",
+              }}
             >
-              <item.icon className="size-3.5 text-[#0F4C3A]" aria-hidden="true" />
-              {item.label}
-            </span>
-          ))}
-          <a
-            href={BRAND.amfiVerifyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center rounded-full bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-[#E5C98B] hover:text-white"
-          >
-            Verify on AMFI
-          </a>
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
+                    style={{ color: "var(--sf-eyebrow)" }}
+                  >
+                    <Clock className="size-3.5" aria-hidden="true" />
+                    The Quiet Cost of Waiting
+                  </p>
+                  <h2 className="font-display text-lg sm:text-xl font-bold" style={{ color: "var(--sf-ink)" }}>
+                    Target {formatInrCompact(targetCorpus)} in 15 Years
+                  </h2>
+                </div>
+                <span
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums shrink-0"
+                  style={{
+                    backgroundColor: "var(--sf-emerald-soft)",
+                    color: "var(--sf-emerald)",
+                  }}
+                >
+                  @ 12% p.a.
+                </span>
+              </div>
+
+              {/* Quick Goal Pills */}
+              <div className="flex items-center gap-2">
+                {QUICK_CORPUS_OPTIONS.map((opt) => {
+                  const active = targetCorpus === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setTargetCorpus(opt.value)}
+                      className="flex-1 rounded-xl py-2 text-xs font-semibold tabular-nums border transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: active ? "var(--sf-rail-active-bg)" : "var(--sf-card-soft)",
+                        borderColor: active ? "var(--sf-rail-bar)" : "var(--sf-border)",
+                        color: active ? "var(--sf-ink)" : "var(--sf-ink-muted)",
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Comparison Rows */}
+              <div className="space-y-2.5">
+                <div
+                  className="rounded-xl p-3.5 border flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: "var(--sf-emerald-soft)",
+                    borderColor: "var(--sf-border-strong)",
+                  }}
+                >
+                  <div>
+                    <p className="text-xs font-semibold" style={{ color: "var(--sf-emerald)" }}>
+                      Start Today (15 yrs)
+                    </p>
+                    <p className="text-[11px]" style={{ color: "var(--sf-ink-muted)" }}>
+                      Lowest monthly effort
+                    </p>
+                  </div>
+                  <p className="font-display text-lg font-extrabold tabular-nums" style={{ color: "var(--sf-ink)" }}>
+                    {formatInrFull(today.monthlySip)}/mo
+                  </p>
+                </div>
+
+                <div
+                  className="rounded-xl p-3.5 border flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: "var(--sf-card-soft)",
+                    borderColor: "var(--sf-border)",
+                  }}
+                >
+                  <div>
+                    <p className="text-xs font-semibold" style={{ color: "var(--sf-ink)" }}>
+                      Delay by 3 Years
+                    </p>
+                    <p className="text-[11px]" style={{ color: "var(--sf-eyebrow)" }}>
+                      +{formatInrFull(wait3.extraMonthlySip)}/mo extra needed
+                    </p>
+                  </div>
+                  <p className="font-display text-base font-bold tabular-nums" style={{ color: "var(--sf-ink)" }}>
+                    {formatInrFull(wait3.monthlySip)}/mo
+                  </p>
+                </div>
+
+                <div
+                  className="rounded-xl p-3.5 border flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: "var(--sf-danger-soft)",
+                    borderColor: "var(--sf-border)",
+                  }}
+                >
+                  <div>
+                    <p className="text-xs font-semibold" style={{ color: "var(--sf-danger)" }}>
+                      Delay by 5 Years
+                    </p>
+                    <p className="text-[11px]" style={{ color: "var(--sf-ink-2)" }}>
+                      +{formatInrCompact(wait5.extraTotalContribution)} extra out-of-pocket
+                    </p>
+                  </div>
+                  <p className="font-display text-base font-bold tabular-nums" style={{ color: "var(--sf-ink)" }}>
+                    {formatInrFull(wait5.monthlySip)}/mo
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenDelayTab(targetCorpus)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs sm:text-sm font-semibold border transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: "var(--sf-card-soft)",
+                  borderColor: "var(--sf-border)",
+                  color: "var(--sf-ink)",
+                }}
+              >
+                Open Full Delay &amp; Goal Calculators
+                <ArrowRight className="size-4" style={{ color: "var(--sf-eyebrow)" }} aria-hidden="true" />
+              </button>
+
+              <p className="text-[11px] leading-relaxed" style={{ color: "var(--sf-ink-muted)" }}>
+                Illustrative only assuming 12% p.a. compounded monthly. Mutual fund returns are market-linked and not assured.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* NJ-style Compact Single-Row Trust Strip */}
+        <div
+          className="mt-10 rounded-2xl border px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-center"
+          style={{
+            backgroundColor: "var(--sf-card)",
+            borderColor: "var(--sf-border)",
+          }}
+        >
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="size-5 shrink-0" style={{ color: "var(--sf-emerald)" }} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-bold tabular-nums" style={{ color: "var(--sf-ink)" }}>
+                ARN-158495 &amp; ARN-118122
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--sf-ink-muted)" }}>
+                AMFI-Registered Distributors
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Award className="size-5 shrink-0" style={{ color: "var(--sf-eyebrow)" }} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-bold" style={{ color: "var(--sf-ink)" }}>
+                CFP &amp; QPFP Led
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--sf-ink-muted)" }}>
+                Prakash &amp; Darshini Shah
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="size-5 shrink-0" style={{ color: "var(--sf-eyebrow)" }} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-bold tabular-nums" style={{ color: "var(--sf-ink)" }}>
+                PMS APRN-00393
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--sf-ink-muted)" }}>
+                APMI-Registered PMS Desk
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Star className="size-5 shrink-0 fill-current" style={{ color: "#F5B942" }} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-bold tabular-nums" style={{ color: "var(--sf-ink)" }}>
+                28 Google Reviews
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--sf-ink-muted)" }}>
+                Rated Excellent on Google
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Globe2 className="size-5 shrink-0" style={{ color: "var(--sf-emerald)" }} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-bold" style={{ color: "var(--sf-ink)" }}>
+                Hyderabad &amp; NRI Families
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--sf-ink-muted)" }}>
+                India · UAE · UK · Australia
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>

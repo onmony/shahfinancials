@@ -1,20 +1,28 @@
 import { useCallback, useState } from "react";
 import { Header } from "./components/Header";
+import { ScrollProgressBar } from "./components/ScrollProgressBar";
 import { Hero } from "./components/Hero";
-import { AudienceAndWhy } from "./components/AudienceAndWhy";
-import { GoalStudio, type GoalStudioSnapshot } from "./components/GoalStudio";
-import { CalculatorsAndReadiness } from "./components/CalculatorsAndReadiness";
-import { MethodAndTimeline } from "./components/MethodAndTimeline";
-import { TrustFoundersFees } from "./components/TrustFoundersFees";
+import { ScrollWordReveal } from "./components/ScrollWordReveal";
+import { StickyStackDeck } from "./components/StickyStackDeck";
+import { SevenStarsRail } from "./components/SevenStarsRail";
+import {
+  GoalStudioAndCalculators,
+  type CalcTabId,
+} from "./components/GoalStudioAndCalculators";
+import { WhyShahTimeline } from "./components/WhyShahTimeline";
+import { TrustReviewsFounders } from "./components/TrustReviewsFounders";
 import { NriAndConversion } from "./components/NriAndConversion";
 import { FooterAndOverlays } from "./components/FooterAndOverlays";
 import type { AttachedPlannerNote } from "./lib/data";
+import { useSfTheme } from "./lib/sf-theme";
+import { useEntryScrub } from "./lib/scrollEngine";
 
 export default function App() {
-  const [goalSnapshot, setGoalSnapshot] = useState<GoalStudioSnapshot | null>(null);
-  const [readinessResult, setReadinessResult] = useState<{ score: number; label: string } | null>(null);
+  const { theme, setTheme } = useSfTheme();
+  useEntryScrub([theme]);
+  const [calcTab, setCalcTab] = useState<CalcTabId>("delay");
+  const [delaySeedCorpus, setDelaySeedCorpus] = useState<number | undefined>(undefined);
   const [plannerNote, setPlannerNote] = useState<AttachedPlannerNote | null>(null);
-  const [delayFocusToken, setDelayFocusToken] = useState(0);
 
   const scrollToSection = useCallback((sectionId: string) => {
     if (sectionId === "top") {
@@ -27,23 +35,16 @@ export default function App() {
     }
   }, []);
 
-  const handleGoalToForm = useCallback(
-    (snapshot: GoalStudioSnapshot) => {
-      setGoalSnapshot(snapshot);
-      scrollToSection("second-opinion");
+  const handleOpenDelayTab = useCallback(
+    (corpus: number) => {
+      setDelaySeedCorpus(corpus);
+      setCalcTab("delay");
+      scrollToSection("goal-studio");
     },
     [scrollToSection]
   );
 
-  const handleReadinessToForm = useCallback(
-    (score: number, label: string) => {
-      setReadinessResult({ score, label });
-      scrollToSection("second-opinion");
-    },
-    [scrollToSection]
-  );
-
-  const handleCalculatorToForm = useCallback(
+  const handleBookWithSummary = useCallback(
     (note: AttachedPlannerNote) => {
       setPlannerNote(note);
       scrollToSection("second-opinion");
@@ -51,30 +52,52 @@ export default function App() {
     [scrollToSection]
   );
 
-  const openCostOfDelay = useCallback(() => {
-    setDelayFocusToken((n) => n + 1);
-    scrollToSection("cost-of-delay");
-  }, [scrollToSection]);
+  const handleDiscussStar = useCallback(
+    (starSummary: string) => {
+      setPlannerNote({ tool: "7 Stars Roadmap", summary: starSummary });
+      scrollToSection("second-opinion");
+    },
+    [scrollToSection]
+  );
+
+  const handleDeckAction = useCallback(
+    (target: "portfolio-review" | "goal-studio" | "nri-desk") => {
+      if (target === "portfolio-review") {
+        setPlannerNote({
+          tool: "Portfolio Health & Overlap Review",
+          summary: "Requesting a free 15-minute overlap & goal-alignment review of existing mutual funds.",
+        });
+        scrollToSection("second-opinion");
+      } else if (target === "goal-studio") {
+        scrollToSection("goal-studio");
+      } else {
+        scrollToSection("nri-desk");
+      }
+    },
+    [scrollToSection]
+  );
 
   return (
-    <div className="min-h-screen bg-[#F4F7F5] text-[#1E293B] selection:bg-[#ECFDF5] selection:text-[#0F4C3A]">
-      <Header onNavigate={scrollToSection} />
+    <div data-theme={theme} className="sf-root min-h-screen">
+      <ScrollProgressBar />
+      <Header onNavigate={scrollToSection} theme={theme} onThemeChange={setTheme} />
       <main>
-        <Hero onNavigate={scrollToSection} onOpenCostOfDelay={openCostOfDelay} />
-        <AudienceAndWhy />
-        <GoalStudio onSendToSecondOpinion={handleGoalToForm} />
-        <CalculatorsAndReadiness
-          onSendReadinessToForm={handleReadinessToForm}
-          onSendCalculatorToForm={handleCalculatorToForm}
-          delayFocusToken={delayFocusToken}
+        <Hero onNavigate={scrollToSection} onOpenDelayTab={handleOpenDelayTab} />
+        <ScrollWordReveal theme={theme} onBookClick={() => scrollToSection("second-opinion")} />
+        <WhyShahTimeline theme={theme} />
+        <StickyStackDeck theme={theme} onAction={handleDeckAction} />
+        <SevenStarsRail onDiscussStar={handleDiscussStar} />
+        <GoalStudioAndCalculators
+          activeTab={calcTab}
+          onTabChange={setCalcTab}
+          delaySeedCorpus={delaySeedCorpus}
+          onBookWithSummary={handleBookWithSummary}
         />
-        <MethodAndTimeline />
-        <TrustFoundersFees onBook={() => scrollToSection("second-opinion")} />
+        <TrustReviewsFounders />
         <NriAndConversion
-          goalSnapshot={goalSnapshot}
-          readinessResult={readinessResult}
           plannerNote={plannerNote}
-          onJumpToGoalStudio={() => scrollToSection("goal-studio")}
+          onClearPlannerNote={() => setPlannerNote(null)}
+          onJumpToCalculators={() => scrollToSection("goal-studio")}
         />
       </main>
       <FooterAndOverlays onNavigate={scrollToSection} />

@@ -1,55 +1,6 @@
-export interface SipResult {
-  totalInvested: number;
-  estimatedReturns: number;
-  futureValue: number;
-}
-
-export function calcSipFutureValue(monthlySip: number, annualReturnPct: number, years: number): SipResult {
-  const p = Math.max(0, monthlySip);
+export function calcFutureCost(presentCost: number, inflationPct: number, years: number): number {
   const y = Math.max(1, Math.round(years));
-  const n = y * 12;
-  const r = annualReturnPct / 12 / 100;
-  const totalInvested = p * n;
-  if (r <= 0) {
-    return { totalInvested, estimatedReturns: 0, futureValue: totalInvested };
-  }
-  const fv = p * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
-  return {
-    totalInvested: Math.round(totalInvested),
-    estimatedReturns: Math.round(Math.max(0, fv - totalInvested)),
-    futureValue: Math.round(fv),
-  };
-}
-
-export function calcStepUpSip(
-  startingMonthlySip: number,
-  annualStepUpPct: number,
-  annualReturnPct: number,
-  years: number
-): SipResult {
-  const y = Math.max(1, Math.round(years));
-  const r = annualReturnPct / 12 / 100;
-  const step = Math.max(0, annualStepUpPct) / 100;
-  let corpus = 0;
-  let invested = 0;
-  let currentMonthly = Math.max(0, startingMonthlySip);
-  for (let yr = 0; yr < y; yr++) {
-    for (let m = 0; m < 12; m++) {
-      invested += currentMonthly;
-      corpus = (corpus + currentMonthly) * (1 + r);
-    }
-    currentMonthly = currentMonthly * (1 + step);
-  }
-  return {
-    totalInvested: Math.round(invested),
-    estimatedReturns: Math.round(Math.max(0, corpus - invested)),
-    futureValue: Math.round(corpus),
-  };
-}
-
-export function calcInflatedGoal(todayCost: number, inflationPct: number, years: number): number {
-  const y = Math.max(1, Math.round(years));
-  return Math.round(Math.max(0, todayCost) * Math.pow(1 + inflationPct / 100, y));
+  return Math.round(presentCost * Math.pow(1 + inflationPct / 100, y));
 }
 
 export function calcRequiredMonthlySip(targetCorpus: number, annualReturnPct: number, years: number): number {
@@ -94,17 +45,91 @@ export function calcCostOfDelay(
   });
 }
 
+export interface GrowthResult {
+  futureValue: number;
+  totalInvested: number;
+  estimatedGain: number;
+}
+
+export function calcSipAndLumpsumGrowth(
+  monthlySip: number,
+  lumpsum: number,
+  annualReturnPct: number,
+  years: number
+): GrowthResult {
+  const y = Math.max(1, Math.round(years));
+  const n = y * 12;
+  const r = annualReturnPct / 12 / 100;
+
+  let sipFv = 0;
+  if (monthlySip > 0) {
+    sipFv = r <= 0 ? monthlySip * n : monthlySip * (((Math.pow(1 + r, n) - 1) / r) * (1 + r));
+  }
+  const lumpFv = lumpsum > 0 ? lumpsum * Math.pow(1 + annualReturnPct / 100, y) : 0;
+
+  const futureValue = Math.round(sipFv + lumpFv);
+  const totalInvested = Math.round(monthlySip * n + lumpsum);
+  const estimatedGain = Math.max(0, futureValue - totalInvested);
+
+  return { futureValue, totalInvested, estimatedGain };
+}
+
+export interface SwpResult {
+  yearsLasted: number;
+  monthsLasted: number;
+  perpetual: boolean;
+  totalWithdrawn: number;
+  endingBalanceAtHorizon: number;
+}
+
+export function calcSwp(
+  corpus: number,
+  monthlyWithdrawal: number,
+  annualReturnPct: number,
+  horizonYears: number
+): SwpResult {
+  const maxMonths = Math.max(12, Math.round(horizonYears) * 12);
+  const r = annualReturnPct / 12 / 100;
+  let balance = Math.max(0, corpus);
+  let months = 0;
+  let totalWithdrawn = 0;
+
+  for (let m = 1; m <= maxMonths; m++) {
+    balance = balance * (1 + r) - monthlyWithdrawal;
+    if (balance <= 0) {
+      totalWithdrawn += Math.max(0, monthlyWithdrawal + balance);
+      balance = 0;
+      months = m;
+      break;
+    }
+    totalWithdrawn += monthlyWithdrawal;
+    months = m;
+  }
+
+  // If still positive at horizon, check if self-sustaining beyond horizon
+  const monthlyReturnOnInitial = corpus * r;
+  const perpetual = balance > 0 && monthlyReturnOnInitial >= monthlyWithdrawal;
+
+  return {
+    yearsLasted: Number((months / 12).toFixed(1)),
+    monthsLasted: months,
+    perpetual,
+    totalWithdrawn: Math.round(totalWithdrawn),
+    endingBalanceAtHorizon: Math.round(balance),
+  };
+}
+
 export function formatInrCompact(amount: number): string {
   const v = Math.round(amount);
   const abs = Math.abs(v);
   const sign = v < 0 ? "-" : "";
-  if (abs >= 10000000) return sign + "Rs " + (abs / 10000000).toFixed(2) + " Cr";
-  if (abs >= 100000) return sign + "Rs " + (abs / 100000).toFixed(2) + " L";
-  return sign + "Rs " + abs.toLocaleString("en-IN");
+  if (abs >= 10000000) return sign + "₹" + (abs / 10000000).toFixed(2) + " Cr";
+  if (abs >= 100000) return sign + "₹" + (abs / 100000).toFixed(2) + " L";
+  return sign + "₹" + abs.toLocaleString("en-IN");
 }
 
 export function formatInrFull(amount: number): string {
   const v = Math.round(amount);
   const sign = v < 0 ? "-" : "";
-  return sign + "Rs " + Math.abs(v).toLocaleString("en-IN");
+  return sign + "₹" + Math.abs(v).toLocaleString("en-IN");
 }
