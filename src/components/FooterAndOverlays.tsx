@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MapPin,
   Phone,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { BRAND, CHATBOT_FAQS, DISCLAIMERS, type ChatFaq } from "../lib/data";
 import { openTrackedWhatsApp, submitLead, trackCallClick } from "../lib/transport";
+import { CtaReassurance, PrimaryCta, SecondaryCta } from "./Cta";
 
 interface FooterAndOverlaysProps {
   onNavigate: (sectionId: string) => void;
@@ -26,6 +27,25 @@ interface ChatMessage {
 
 export function FooterAndOverlays({ onNavigate }: FooterAndOverlaysProps) {
   const [chatOpen, setChatOpen] = useState(false);
+  const [showLauncher, setShowLauncher] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => {
+      if (!mq.matches || chatOpen) {
+        setShowLauncher(true);
+        return;
+      }
+      setShowLauncher(window.scrollY > 680);
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    mq.addEventListener("change", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      mq.removeEventListener("change", sync);
+    };
+  }, [chatOpen]);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -91,8 +111,55 @@ export function FooterAndOverlays({ onNavigate }: FooterAndOverlaysProps) {
 
   return (
     <>
+      <section aria-labelledby="closing-band-title" className="sf-closing-band text-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-16">
+          <div className="max-w-3xl space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E5C98B]">Before you leave</p>
+            <h2 id="closing-band-title" className="font-display text-2xl sm:text-4xl font-bold leading-tight">
+              The quiet cost of an unreviewed portfolio
+            </h2>
+            <p className="text-sm sm:text-base text-white/80 leading-relaxed">
+              Fund overlap, a SIP that no longer matches the goal, and a nomination left blank do not send reminders. Leaving them for another year is the cost. Fifteen minutes with the founders is the calm way to see what is actually there.
+            </p>
+          </div>
+          <div className="mt-7 flex flex-col sm:flex-row flex-wrap gap-3">
+            <PrimaryCta
+              onClick={() => onNavigate("second-opinion")}
+              className="sf-cta-luminous px-6 py-3.5 text-sm sm:text-base"
+            >
+              Book Free 15-Min Second Opinion
+            </PrimaryCta>
+            <SecondaryCta
+              tone="ondark"
+              icon={MessageCircle}
+              onClick={() =>
+                openTrackedWhatsApp(
+                  "closing_band_whatsapp",
+                  "Hello Shah Financial, I would like a Free 15-Min Portfolio Second Opinion. Source: Closing Band."
+                )
+              }
+              className="px-5 py-3.5 text-sm"
+            >
+              Chat on WhatsApp
+            </SecondaryCta>
+            <SecondaryCta
+              tone="ondark"
+              href={"tel:" + BRAND.phoneE164}
+              icon={Phone}
+              onClick={() => trackCallClick("closing_band_call")}
+              className="px-5 py-3.5 text-sm"
+            >
+              Call {BRAND.phoneDisplay}
+            </SecondaryCta>
+          </div>
+          <div className="mt-3">
+            <CtaReassurance tone="dark" />
+          </div>
+        </div>
+      </section>
+
       {/* Deep Trust Navy Footer */}
-      <footer className="bg-[#0F2942] text-white/85 pt-14 pb-28 md:pb-14 border-t border-white/10">
+      <footer className="bg-[#06121E] text-white/85 pt-14 pb-28 md:pb-14 border-t border-[#C6922E]/30">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             <div className="md:col-span-5 space-y-3">
@@ -201,29 +268,31 @@ export function FooterAndOverlays({ onNavigate }: FooterAndOverlaysProps) {
           <button
             type="button"
             onClick={() => onNavigate("second-opinion")}
-            className="sf-cta-primary py-2.5 px-2 rounded-xl text-xs font-semibold text-white text-center"
+            aria-label="Book free 15-minute second opinion"
+            className="sf-cta-primary inline-flex items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-xs font-semibold text-white text-center"
           >
-            Second Opinion
+            Book
+            <ArrowRight className="size-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() =>
               openTrackedWhatsApp(
                 "sticky_mobile_bar",
-                "Hello Shah Financial, I would like to book a Free 15-Min Portfolio Second Opinion."
+                "Hello Shah Financial, I would like to book a Free 15-Min Portfolio Second Opinion. Source: Mobile Bar."
               )
             }
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#0F4C3A]"
+            className="sf-cta-secondary inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold"
           >
-            <MessageCircle className="size-3.5 text-[#15803D]" />
+            <MessageCircle className="size-3.5 text-[#15803D]" aria-hidden="true" />
             WhatsApp
           </button>
           <a
             href={"tel:" + BRAND.phoneE164}
             onClick={() => trackCallClick("sticky_mobile_bar")}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#F3F6F4] border border-[#CBD5E1] text-xs font-semibold text-[#0F2942]"
+            className="sf-cta-secondary inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold"
           >
-            <Phone className="size-3.5" />
+            <Phone className="size-3.5 text-[#15803D]" aria-hidden="true" />
             Call
           </a>
         </div>
@@ -232,15 +301,16 @@ export function FooterAndOverlays({ onNavigate }: FooterAndOverlaysProps) {
       {/* Quiet Built-in FAQ Chatbot Bubble */}
       <div className="fixed right-4 bottom-20 md:bottom-6 z-50">
         {!chatOpen ? (
-          <button
-            type="button"
-            onClick={() => setChatOpen(true)}
-            aria-label="Open Shah Financial quick help"
-            className="inline-flex items-center gap-2 rounded-full bg-[#0F2942] hover:bg-[#0F4C3A] text-white px-4 py-3 shadow-lg shadow-[#0F2942]/25 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
-          >
-            <MessageSquare className="size-4 text-[#E5C98B]" />
-            <span>Quick Questions</span>
-          </button>
+          showLauncher ? (
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              aria-label="Open Shah Financial quick help"
+              className="inline-flex size-12 items-center justify-center rounded-full bg-[#0F2942] hover:bg-[#0F4C3A] text-white shadow-lg shadow-[#0F2942]/25 cursor-pointer"
+            >
+              <MessageSquare className="size-5 text-[#E5C98B]" />
+            </button>
+          ) : null
         ) : (
           <div className="w-[330px] sm:w-[365px] max-h-[76vh] rounded-2xl border border-[#E2E8E4] bg-white shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
@@ -359,13 +429,13 @@ export function FooterAndOverlays({ onNavigate }: FooterAndOverlaysProps) {
                       "chatbot_talk_to_person",
                       "Hello Shah Financial, I was browsing Quick Questions (" +
                         lastTopic +
-                        ") and would like to talk to a person."
+                        ") and would like to talk to a person. Source: Quick Questions."
                     )
                   }
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#0F4C3A] text-white text-xs font-semibold cursor-pointer"
+                  className="sf-cta-secondary flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold"
                 >
-                  <MessageCircle className="size-3.5" />
-                  WhatsApp Team
+                  <MessageCircle className="size-3.5 text-[#15803D]" aria-hidden="true" />
+                  Chat on WhatsApp
                 </button>
                 <button
                   type="button"

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ArrowRight, ArrowLeft, MessageCircle, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Check, ArrowLeft, MessageCircle, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
 import { DISCLAIMERS, GOAL_PRESETS } from "../lib/data";
 import {
   calcInflatedGoal,
@@ -8,6 +8,8 @@ import {
   formatInrFull,
 } from "../lib/finance";
 import { openTrackedWhatsApp } from "../lib/transport";
+import { ConversionNudge } from "./ConversionNudge";
+import { CtaReassurance, PrimaryCta, SecondaryCta } from "./Cta";
 
 export interface GoalStudioSnapshot {
   goals: { label: string; years: number; futureValue: number; requiredSip: number }[];
@@ -97,19 +99,19 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
     formatInrFull(snapshot.currentMonthlySip) +
     "/mo (Monthly Gap: " +
     formatInrFull(snapshot.monthlySipGap) +
-    "/mo). I would like a 15-min review.";
+    "/mo). I would like a Free 15-Min Portfolio Second Opinion. Source: Goal Studio.";
 
   return (
-    <section id="goal-studio" className="py-16 sm:py-22 bg-[#FAFBF9]">
+    <section id="goal-studio" className="sf-forest-band py-16 sm:py-22">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
         <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#E5C98B]">
             Interactive Goal Studio
           </p>
-          <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#0F2942]">
+          <h2 className="font-display text-2xl sm:text-4xl font-bold text-white">
             See your real monthly SIP gap in three calm steps
           </h2>
-          <p className="text-sm sm:text-base text-[#475569]">
+          <p className="text-sm sm:text-base text-white/80">
             No login or phone number required to explore. Every assumption is shown openly so you can test your own family numbers.
           </p>
         </div>
@@ -128,8 +130,8 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
               className={
                 "px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer " +
                 (step === s.num
-                  ? "bg-[#0F2942] text-white"
-                  : "bg-white border border-[#E2E8E4] text-[#475569] hover:border-[#0F4C3A]")
+                  ? "bg-white text-[#0F2942] shadow-md"
+                  : "bg-white/10 border border-white/25 text-white hover:bg-white/20")
               }
             >
               {s.label}
@@ -139,7 +141,7 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Progressive Disclosure Steps */}
-          <div className="lg:col-span-7 rounded-2xl border border-[#E2E8E4] bg-white p-6 sm:p-7 shadow-xs space-y-6">
+          <div className="lg:col-span-7 rounded-2xl border border-white/20 bg-white p-6 sm:p-7 shadow-2xl shadow-black/25 space-y-6">
             {step === 1 && (
               <div className="space-y-5">
                 <div>
@@ -191,14 +193,9 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className="sf-cta-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
-                  >
+                  <PrimaryCta onClick={() => setStep(2)} className="px-5 py-2.5 text-sm">
                     Next: Tune Cost &amp; Years
-                    <ArrowRight className="size-4" />
-                  </button>
+                  </PrimaryCta>
                 </div>
               </div>
             )}
@@ -302,14 +299,9 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
                     <ArrowLeft className="size-4" />
                     Back
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep(3)}
-                    className="sf-cta-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
-                  >
+                  <PrimaryCta onClick={() => setStep(3)} className="px-5 py-2.5 text-sm">
                     Next: Compare Current SIP
-                    <ArrowRight className="size-4" />
-                  </button>
+                  </PrimaryCta>
                 </div>
               </div>
             )}
@@ -377,21 +369,16 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
                     <ArrowLeft className="size-4" />
                     Back to Goals
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onSendToSecondOpinion(snapshot)}
-                    className="sf-cta-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
-                  >
-                    Get Personalised Goal Report
-                    <ArrowRight className="size-4" />
-                  </button>
+                  <PrimaryCta onClick={() => onSendToSecondOpinion(snapshot)} className="px-5 py-2.5 text-sm">
+                    Get My Portfolio Second Opinion
+                  </PrimaryCta>
                 </div>
               </div>
             )}
           </div>
 
           {/* Right: Live Sample Goal Report & Monthly Gap */}
-          <div className="lg:col-span-5 rounded-2xl border border-[#E2E8E4] bg-white shadow-sm overflow-hidden">
+          <div className="lg:col-span-5 rounded-2xl border border-[#E5C98B]/40 bg-white shadow-2xl shadow-black/30 overflow-hidden ring-1 ring-[#E5C98B]/30">
             <div className="bg-[#0F2942] px-6 py-4 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileText className="size-4 text-[#C59B43]" />
@@ -476,21 +463,17 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
 
               {/* Actions */}
               <div className="space-y-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => onSendToSecondOpinion(snapshot)}
-                  className="w-full sf-cta-primary py-3 px-4 rounded-xl text-sm font-semibold text-white cursor-pointer"
-                >
-                  Review This Plan in a Free 15-Min Call
-                </button>
-                <button
-                  type="button"
+                <PrimaryCta onClick={() => onSendToSecondOpinion(snapshot)} className="w-full px-4 py-3 text-sm">
+                  Get My Portfolio Second Opinion
+                </PrimaryCta>
+                <CtaReassurance />
+                <SecondaryCta
+                  icon={MessageCircle}
                   onClick={() => openTrackedWhatsApp("goal_studio_whatsapp", whatsappSummary)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F3F6F4] text-sm font-medium text-[#0F4C3A] cursor-pointer"
+                  className="w-full px-4 py-2.5 text-sm"
                 >
-                  <MessageCircle className="size-4 text-[#15803D]" />
-                  Share My Goal Gap on WhatsApp
-                </button>
+                  Chat on WhatsApp
+                </SecondaryCta>
               </div>
 
               <p className="text-[11px] text-[#64748B] leading-relaxed">
@@ -499,6 +482,30 @@ export function GoalStudio({ onSendToSecondOpinion }: GoalStudioProps) {
             </div>
           </div>
         </div>
+
+        <ConversionNudge
+          eyebrow={snapshot.monthlySipGap > 0 ? "Your monthly gap" : "Goals covered on these assumptions"}
+          title={
+            snapshot.monthlySipGap > 0
+              ? "This plan is short by " + formatInrFull(snapshot.monthlySipGap) + " a month"
+              : "These illustrative targets are covered by the SIP you entered"
+          }
+          body={
+            snapshot.monthlySipGap > 0
+              ? "Required SIP " +
+                formatInrFull(snapshot.totalRequiredSip) +
+                "/mo against " +
+                formatInrFull(snapshot.currentMonthlySip) +
+                "/mo currently invested, for a " +
+                formatInrCompact(snapshot.totalFutureCorpus) +
+                " combined target. Take this gap into a 15-minute second opinion, or send it on WhatsApp."
+              : "A second opinion can still check fund overlap, the risk mix, and whether Regular or Direct plans fit how your family decides. The numbers travel with the request."
+          }
+          primaryLabel="Get My Portfolio Second Opinion"
+          onPrimary={() => onSendToSecondOpinion(snapshot)}
+          whatsappSource="goal_studio_nudge_whatsapp"
+          whatsappMessage={whatsappSummary}
+        />
       </div>
     </section>
   );

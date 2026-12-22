@@ -1,15 +1,34 @@
 import { useEffect, useRef, useState } from "react";
-import { Globe2, CheckCircle2, MessageCircle, ArrowRight, ShieldCheck, Phone, Sparkles } from "lucide-react";
-import { BRAND, DISCLAIMERS } from "../lib/data";
+import { Globe2, CheckCircle2, MessageCircle, ArrowRight, ShieldCheck, Phone } from "lucide-react";
+import { BRAND, DISCLAIMERS, type AttachedPlannerNote } from "../lib/data";
 import { formatInrCompact, formatInrFull } from "../lib/finance";
-import { openTrackedWhatsApp, submitLead } from "../lib/transport";
+import { openTrackedWhatsApp, submitLead, trackCallClick } from "../lib/transport";
 import type { GoalStudioSnapshot } from "./GoalStudio";
+import { CtaReassurance, PrimaryCta, SecondaryCta } from "./Cta";
 
 interface NriAndConversionProps {
   goalSnapshot: GoalStudioSnapshot | null;
   readinessResult: { score: number; label: string } | null;
+  plannerNote: AttachedPlannerNote | null;
   onJumpToGoalStudio: () => void;
 }
+
+const NRI_COUNTRIES = ["UAE", "UK", "Australia"] as const;
+
+const FIFTEEN_MIN_DELIVERABLES = [
+  {
+    name: "Fund Overlap & Risk Check",
+    detail: "Where holdings repeat the same stocks, and whether the mix still matches each goal's horizon.",
+  },
+  {
+    name: "Goal-to-SIP Gap Snapshot",
+    detail: "A rupee view of the monthly SIP your inflation-adjusted goals still need.",
+  },
+  {
+    name: "Regular vs Direct Fit Clarity",
+    detail: "A plain answer on whether guided Regular plans or DIY Direct plans fit how your family decides.",
+  },
+];
 
 const GOAL_OPTIONS = [
   "Portfolio Second Opinion",
@@ -34,8 +53,10 @@ const EXISTING_MF_OPTIONS: ("Yes" | "No" | "Not sure")[] = ["Yes", "No", "Not su
 export function NriAndConversion({
   goalSnapshot,
   readinessResult,
+  plannerNote,
   onJumpToGoalStudio,
 }: NriAndConversionProps) {
+  const [nriCountry, setNriCountry] = useState<(typeof NRI_COUNTRIES)[number]>("UAE");
   const openedAtRef = useRef<number>(Date.now());
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -113,11 +134,10 @@ export function NriAndConversion({
     "). Prefer to connect on WhatsApp when convenient.";
 
   return (
-    <div className="bg-[#FAFBF9]">
-      {/* Dedicated NRI Families Section */}
-      <section id="nri" className="py-16 sm:py-20">
+    <div>
+      <section id="nri" className="sf-midnight-band py-16 sm:py-20 text-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="rounded-3xl bg-[#0F2942] text-white p-7 sm:p-11 overflow-hidden relative">
+          <div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#E5C98B]">
@@ -146,26 +166,53 @@ export function NriAndConversion({
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl bg-white/8 border border-white/15 p-6 space-y-4">
+              <div className="lg:col-span-5 rounded-2xl bg-white/5 border border-[#E5C98B]/45 p-6 space-y-4 shadow-[0_0_40px_-18px_rgba(229,201,139,0.7)]">
                 <p className="font-display font-semibold text-base text-white">
                   Need an NRI Portfolio Second Opinion?
                 </p>
                 <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-                  Message us your country of residence and goal—we will share a short NRE/NRO checklist before our 15-minute video call.
+                  Choose where you live. The WhatsApp note arrives pre-filled, so the NRI desk knows the country and that you came from this section.
                 </p>
-                <button
-                  type="button"
+                <div role="group" aria-label="Country of residence" className="flex flex-wrap gap-2">
+                  {NRI_COUNTRIES.map((country) => {
+                    const active = nriCountry === country;
+                    return (
+                      <button
+                        key={country}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setNriCountry(country)}
+                        className={
+                          "px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors " +
+                          (active
+                            ? "bg-[#E5C98B] text-[#0C2238]"
+                            : "bg-transparent text-[#E5C98B] border border-[#E5C98B]/70 hover:bg-[#E5C98B]/15")
+                        }
+                      >
+                        {country}
+                      </button>
+                    );
+                  })}
+                </div>
+                <PrimaryCta
+                  icon={MessageCircle}
                   onClick={() =>
                     openTrackedWhatsApp(
-                      "nri_section_whatsapp",
-                      "Hello Shah Financial, I am an NRI looking for help with NRE/NRO mutual fund goal planning and a Portfolio Second Opinion."
+                      "nri_desk_whatsapp",
+                      "Hi Shah Financial NRI Desk, I am based in the " +
+                        nriCountry +
+                        " and would like help with NRE/NRO mutual fund goal planning and a Portfolio Second Opinion. Source: NRI Desk · " +
+                        nriCountry +
+                        "."
                     )
                   }
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F2942] font-semibold text-sm transition-colors cursor-pointer"
+                  className="sf-cta-luminous w-full px-4 py-3.5 text-sm"
                 >
-                  <MessageCircle className="size-4" />
-                  Chat With Our NRI Desk on WhatsApp
-                </button>
+                  Chat with our NRI Desk on WhatsApp
+                </PrimaryCta>
+                <p className="text-[11px] text-white/75 leading-relaxed">
+                  We reply with a short NRE/NRO checklist before the 15-minute call. No sales pitch.
+                </p>
               </div>
             </div>
           </div>
@@ -173,7 +220,7 @@ export function NriAndConversion({
       </section>
 
       {/* Dual Conversion Section */}
-      <section id="second-opinion" className="pb-20 sm:pb-24 pt-4">
+      <section id="second-opinion" className="sf-form-band py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
@@ -190,26 +237,28 @@ export function NriAndConversion({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Attached Tool Context or Self-Serve Goal Studio Card */}
             <div className="lg:col-span-5 space-y-5">
-              <div className="rounded-2xl border border-[#E2E8E4] bg-white p-6 space-y-4 shadow-xs">
-                <div className="flex items-center gap-2 text-[#0F4C3A]">
-                  <Sparkles className="size-4" />
-                  <span className="text-xs font-semibold uppercase tracking-wider">
-                    What You Get in 15 Minutes
-                  </span>
+              <div className="rounded-2xl bg-gradient-to-br from-[#0F2942] to-[#0E3F33] text-white p-6 sm:p-7 space-y-4 shadow-xl shadow-[#0F2942]/25">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#E5C98B]">
+                    What You Actually Get in 15 Minutes
+                  </p>
+                  <p className="text-sm text-white/80">
+                    Three written observations you can keep. Nothing is sold on the call.
+                  </p>
                 </div>
-                <ul className="space-y-3 text-sm text-[#1E293B]">
-                  {[
-                    "Clear look at overlapping funds and asset-allocation drift",
-                    "Honest check on whether your current SIP matches inflation-adjusted goals",
-                    "Quick protection & nomination hygiene review",
-                    "Zero obligation to switch or invest on the call",
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="size-4 text-[#15803D] shrink-0 mt-0.5" />
-                      <span>{item}</span>
+                <ol className="space-y-3.5">
+                  {FIFTEEN_MIN_DELIVERABLES.map((item, index) => (
+                    <li key={item.name} className="flex items-start gap-3">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#E5C98B] font-display text-xs font-bold text-[#0C2238]">
+                        {index + 1}
+                      </span>
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-semibold text-white">{item.name}</p>
+                        <p className="text-xs text-white/75 leading-relaxed">{item.detail}</p>
+                      </div>
                     </li>
                   ))}
-                </ul>
+                </ol>
 
                 {goalSnapshot ? (
                   <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 space-y-1.5 text-xs text-[#0F4C3A]">
@@ -224,7 +273,7 @@ export function NriAndConversion({
                   <button
                     type="button"
                     onClick={onJumpToGoalStudio}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#F3F6F4] hover:bg-[#E2E8E4]/70 text-xs font-semibold text-[#0F2942] transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-white/30 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     Want to check your SIP gap first? Open Goal Studio
                     <ArrowRight className="size-3.5" />
@@ -237,39 +286,46 @@ export function NriAndConversion({
                     {readinessResult.score}/100 ({readinessResult.label})
                   </div>
                 )}
+
+                {plannerNote && (
+                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-3.5 text-xs text-[#78350F]">
+                    <p className="font-semibold text-[#B45309]">{plannerNote.title}</p>
+                    <p className="mt-1 leading-relaxed">{plannerNote.detail}</p>
+                  </div>
+                )}
               </div>
 
-              <div className="rounded-2xl border border-[#E2E8E4] bg-[#F3F6F4]/70 p-5 space-y-3 text-sm">
+              <div className="rounded-2xl border border-[#E5C98B]/40 bg-white/80 p-5 space-y-3 text-sm">
                 <p className="font-display font-semibold text-[#0F2942]">
                   Prefer speaking directly?
                 </p>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
+                <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
+                  <SecondaryCta
+                    icon={MessageCircle}
                     onClick={() =>
                       openTrackedWhatsApp(
                         "conversion_sidebar_whatsapp",
-                        "Hello Shah Financial, I would like to book a Free 15-Min Portfolio Second Opinion."
+                        "Hello Shah Financial, I would like to book a Free 15-Min Portfolio Second Opinion. Source: Second Opinion."
                       )
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F4C3A] hover:border-[#0F4C3A] cursor-pointer"
+                    className="px-4 py-2.5 text-sm"
                   >
-                    <MessageCircle className="size-4 text-[#15803D]" />
-                    WhatsApp {BRAND.phoneDisplay}
-                  </button>
-                  <a
+                    Chat on WhatsApp
+                  </SecondaryCta>
+                  <SecondaryCta
                     href={"tel:" + BRAND.phoneE164}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F2942] hover:border-[#0F2942]"
+                    icon={Phone}
+                    onClick={() => trackCallClick("conversion_sidebar_call")}
+                    className="px-4 py-2.5 text-sm"
                   >
-                    <Phone className="size-3.5" />
-                    Call Office
-                  </a>
+                    Call {BRAND.phoneDisplay}
+                  </SecondaryCta>
                 </div>
               </div>
             </div>
 
             {/* Right: Short, Breezy Second Opinion Form */}
-            <div className="lg:col-span-7 rounded-2xl border border-[#E2E8E4] bg-white p-6 sm:p-8 shadow-sm">
+            <div className="lg:col-span-7 rounded-2xl border border-white bg-white p-6 sm:p-8 shadow-xl shadow-[#0F2942]/10">
               {submittedMsg ? (
                 <div className="py-6 space-y-5 text-center">
                   <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#ECFDF5] text-[#15803D]">
@@ -282,14 +338,13 @@ export function NriAndConversion({
                     <p className="text-sm text-[#475569] leading-relaxed">{submittedMsg}</p>
                   </div>
                   <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button
-                      type="button"
+                    <SecondaryCta
+                      icon={MessageCircle}
                       onClick={() => openTrackedWhatsApp("post_submit_whatsapp", postSubmitWhatsApp)}
-                      className="sf-cta-primary inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white cursor-pointer"
+                      className="px-5 py-3 text-sm"
                     >
-                      <MessageCircle className="size-4" />
-                      Prefer to talk now? Chat on WhatsApp
-                    </button>
+                      Chat on WhatsApp
+                    </SecondaryCta>
                     <button
                       type="button"
                       onClick={() => {
@@ -493,13 +548,15 @@ export function NriAndConversion({
                     </div>
                   )}
 
-                  <button
+                  <PrimaryCta
                     type="submit"
                     disabled={submitting}
-                    className="w-full sf-cta-primary py-3.5 px-6 rounded-xl text-sm sm:text-base font-semibold text-white disabled:opacity-60 cursor-pointer"
+                    showArrow={!submitting}
+                    className="sf-cta-luminous w-full px-6 py-3.5 text-sm sm:text-base"
                   >
-                    {submitting ? "Submitting Request..." : "Book My Free 15-Min Portfolio Second Opinion"}
-                  </button>
+                    {submitting ? "Submitting Request..." : "Get My Portfolio Second Opinion"}
+                  </PrimaryCta>
+                  <CtaReassurance className="text-center" />
 
                   <div className="flex items-center justify-center gap-2 text-[11px] text-[#64748B]">
                     <ShieldCheck className="size-3.5 text-[#0F4C3A]" />

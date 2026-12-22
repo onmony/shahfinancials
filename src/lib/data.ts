@@ -175,14 +175,62 @@ export const READINESS_QUESTIONS = [
   },
 ] as const;
 
-export const SEVEN_EVENTS = [
-  { step: "01", title: "Cash-Flow & Liability Clarity", desc: "Map household income, fixed commitments, and true investible monthly surplus." },
-  { step: "02", title: "Emergency & Liquidity Buffer", desc: "Ring-fence 6 months of expenses so family goals are never interrupted during shocks." },
-  { step: "03", title: "Pure Risk Protection", desc: "Audit term life and health insurance (including room-rent and sub-limit traps) before scaling risk." },
-  { step: "04", title: "Goal Quantification", desc: "Attach inflation-adjusted rupee targets and exact target years to education, retirement, and milestones." },
-  { step: "05", title: "Asset Allocation & Consolidation", desc: "Eliminate fund overlap and match equity/debt mix to each goal's horizon, not recent headlines." },
-  { step: "06", title: "Tax, Nomination & Estate Hygiene", desc: "Verify nominations, joint holding structure, NRE/NRO compliance, and tax-aware withdrawals." },
-  { step: "07", title: "Behavioural Reviews & Rebalancing", desc: "Scheduled annual check-ins and calm guidance during volatility so compounding stays uninterrupted." },
+export interface AttachedPlannerNote {
+  title: string;
+  detail: string;
+}
+
+/** Shah Financial's signature sequence. Names follow the existing seven steps in order. */
+export const SEVEN_STARS = [
+  {
+    star: "1",
+    name: "Clarity",
+    title: "Cash-Flow & Liability Clarity",
+    desc: "Map household income, fixed commitments, and the monthly surplus that is actually free to invest.",
+    takeaway: "Protects the plan from being built on money that is already committed.",
+  },
+  {
+    star: "2",
+    name: "Safety Net",
+    title: "Emergency & Liquidity Buffer",
+    desc: "Ring-fence about six months of expenses so a shock does not force a long-term SIP to stop.",
+    takeaway: "Protects every later goal from the first emergency.",
+  },
+  {
+    star: "3",
+    name: "Shield",
+    title: "Pure Risk Protection",
+    desc: "Audit term life and health cover, including room-rent limits and sub-limits, before raising market risk.",
+    takeaway: "Protects family income and care if health or life changes.",
+  },
+  {
+    star: "4",
+    name: "Direction",
+    title: "Goal Quantification",
+    desc: "Give education, retirement, and other milestones an inflation-adjusted rupee target and a real year.",
+    takeaway: "Builds a number and a date, so each SIP has a job.",
+  },
+  {
+    star: "5",
+    name: "Discipline",
+    title: "Asset Allocation & Consolidation",
+    desc: "Cut fund overlap and match the equity and debt mix to each goal's horizon, not to recent headlines.",
+    takeaway: "Protects the portfolio from clutter and last year's topper list.",
+  },
+  {
+    star: "6",
+    name: "Balance",
+    title: "Tax, Nomination & Estate Hygiene",
+    desc: "Check nominations, holding patterns, NRE/NRO fitness, and tax-aware withdrawals while the family is well.",
+    takeaway: "Protects what has already been built, including for NRI families.",
+  },
+  {
+    star: "7",
+    name: "Continuity",
+    title: "Behavioural Reviews & Rebalancing",
+    desc: "Keep a written review rhythm, and a person to call, so a noisy market does not interrupt compounding.",
+    takeaway: "Builds the habit that keeps the other six stars in place.",
+  },
 ] as const;
 
 export const FIRST_60_DAYS = [
@@ -216,6 +264,14 @@ export interface ChatFaq {
 }
 
 export const CHATBOT_FAQS: ChatFaq[] = [
+  {
+    id: "seven-stars",
+    chip: "What are the 7 Stars?",
+    answer:
+      "The 7 Stars of Financial Freedom is Shah Financial's signature sequence: Clarity, Safety Net, Shield, Direction, Discipline, Balance, and Continuity. Cash flow, reserves, and protection come before any product. Only then do we size SIPs to real family goals.",
+    whatsappContext:
+      "Hello Shah Financial, I would like to understand the 7 Stars of Financial Freedom and how they apply to my family. Source: Quick Questions.",
+  },
   {
     id: "goal-studio",
     chip: "What is Goal Studio?",
@@ -255,7 +311,7 @@ export const CHATBOT_FAQS: ChatFaq[] = [
     id: "second-opinion",
     chip: "Book a Second Opinion",
     answer:
-      "Use the short 15-Minute Portfolio Second Opinion form on this page or tap 'Talk to a person' below. There is no obligation, no stock-tip pitch, and you will receive clear observations on overlap, goal alignment, and protection.",
+      "Use the short form on this page. In about 15 minutes you get a Fund Overlap & Risk Check, a Goal-to-SIP Gap Snapshot, and Regular vs Direct Fit Clarity. There is no obligation and no product pitch. You can also chat on WhatsApp or call the founders directly.",
     whatsappContext: "I would like to book a Free 15-Minute Portfolio Second Opinion.",
   },
   {
