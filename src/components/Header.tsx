@@ -24,7 +24,12 @@ export function Header({ onNavigate, theme, onThemeChange }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNav = (id: string) => {
+    const drawerWasOpen = mobileOpen;
     setMobileOpen(false);
+    if (drawerWasOpen) {
+      window.setTimeout(() => onNavigate(id), 40);
+      return;
+    }
     onNavigate(id);
   };
 
@@ -112,18 +117,20 @@ export function Header({ onNavigate, theme, onThemeChange }: HeaderProps) {
 
           <div className="flex items-center gap-2.5">
             <ThemeToggle theme={theme} onChange={onThemeChange} />
-            <PrimaryCta
-              onClick={() => handleNav("second-opinion")}
-              className="hidden md:inline-flex whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm"
-            >
-              Book Free 15-Min Call
-            </PrimaryCta>
+            <div className="hidden md:block">
+              <PrimaryCta
+                onClick={() => handleNav("second-opinion")}
+                className="whitespace-nowrap px-4 py-2.5 text-xs sm:text-sm"
+              >
+                Book Free 15-Min Call
+              </PrimaryCta>
+            </div>
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
-              className="lg:hidden inline-flex items-center justify-center size-10 rounded-xl border cursor-pointer"
+              className="lg:hidden inline-flex shrink-0 items-center justify-center size-10 rounded-xl border cursor-pointer"
               style={{
                 borderColor: "var(--sf-border)",
                 color: "var(--sf-ink)",

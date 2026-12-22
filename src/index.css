@@ -116,6 +116,7 @@
 
 html {
   scroll-behavior: auto;
+  scroll-padding-top: 7.5rem;
   overflow-x: clip;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-color: var(--sf-page);
@@ -353,6 +354,10 @@ textarea:focus-visible {
   border: 2px solid var(--sf-card);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
   cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  html { scroll-padding-top: 11.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
