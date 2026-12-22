@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShieldCheck, ExternalLink, Menu, X, Phone } from "lucide-react";
 import { BRAND } from "../lib/data";
 import { trackCallClick } from "../lib/transport";
+import { PrimaryCta } from "./Cta";
 
 interface HeaderProps {
   onNavigate: (sectionId: string) => void;
@@ -9,7 +10,7 @@ interface HeaderProps {
 
 const NAV_ITEMS = [
   { id: "goal-studio", label: "Goals" },
-  { id: "method", label: "Our Method" },
+  { id: "method", label: "7 Stars" },
   { id: "founders-fees", label: "About & Fees" },
   { id: "nri", label: "For NRIs" },
 ];
@@ -25,7 +26,7 @@ export function Header({ onNavigate }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full">
       {/* Slim Deep Trust Navy AMFI Regulatory Strip */}
-      <div className="bg-[#0F2942] text-white/90 text-xs border-b border-white/10">
+      <div className="bg-[#06121E] text-white/90 text-xs border-b border-[#C6922E]/35">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 font-medium text-white">
@@ -50,7 +51,7 @@ export function Header({ onNavigate }: HeaderProps) {
       </div>
 
       {/* Main Calm Navigation (5 items total) */}
-      <div className="bg-[#FAFBF9]/95 backdrop-blur-md border-b border-[#E2E8E4]">
+      <div className="bg-[#081829]/95 backdrop-blur-md border-b border-white/10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Brand Lockup */}
           <button
@@ -58,14 +59,14 @@ export function Header({ onNavigate }: HeaderProps) {
             onClick={() => handleNav("top")}
             className="flex items-center gap-2.5 text-left focus:outline-none group"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#0F2942] text-white font-display font-bold text-sm tracking-tight shadow-sm group-hover:bg-[#0F4C3A] transition-colors">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#0F4C3A] text-white font-display font-bold text-sm tracking-tight shadow-sm ring-1 ring-[#E5C98B]/50 group-hover:bg-[#146B4A] transition-colors">
               SF
             </span>
             <span className="flex flex-col leading-tight">
-              <span className="font-display font-bold text-[#0F2942] text-base tracking-tight">
+              <span className="font-display font-bold text-white text-base tracking-tight">
                 {BRAND.name}
               </span>
-              <span className="text-[11px] text-[#64748B] font-medium">
+              <span className="text-[11px] text-[#E5C98B] font-medium">
                 {BRAND.tagline}
               </span>
             </span>
@@ -78,18 +79,17 @@ export function Header({ onNavigate }: HeaderProps) {
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className="px-3.5 py-2 rounded-lg text-sm font-medium text-[#1E293B] hover:text-[#0F4C3A] hover:bg-[#F3F6F4] transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 {item.label}
               </button>
             ))}
-            <button
-              type="button"
+            <PrimaryCta
               onClick={() => handleNav("second-opinion")}
-              className="ml-2 sf-cta-primary px-4 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
+              className="sf-cta-luminous ml-2 px-4 py-2.5 text-sm whitespace-nowrap"
             >
-              Second Opinion
-            </button>
+              Book Second Opinion
+            </PrimaryCta>
           </nav>
 
           {/* Mobile Menu Button */}
@@ -98,7 +98,7 @@ export function Header({ onNavigate }: HeaderProps) {
               href={"tel:" + BRAND.phoneE164}
               onClick={() => trackCallClick("header_mobile")}
               aria-label="Call Shah Financial"
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-[#E2E8E4] bg-white text-[#0F2942]"
+              className="inline-flex size-10 items-center justify-center rounded-xl border border-white/20 bg-white/5 text-white"
             >
               <Phone className="size-4" />
             </a>
@@ -106,7 +106,7 @@ export function Header({ onNavigate }: HeaderProps) {
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-[#E2E8E4] bg-white text-[#0F2942]"
+              className="inline-flex size-10 items-center justify-center rounded-xl border border-white/20 bg-white/5 text-white"
             >
               {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
@@ -115,24 +115,23 @@ export function Header({ onNavigate }: HeaderProps) {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-[#E2E8E4] bg-white px-4 py-4 space-y-2">
+          <div className="md:hidden border-t border-white/10 bg-[#0C2238] px-4 py-4 space-y-2">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className="block w-full text-left px-3 py-3 rounded-xl text-sm font-medium text-[#1E293B] hover:bg-[#F3F6F4]"
+                className="block w-full text-left px-3 py-3 rounded-xl text-sm font-medium text-white hover:bg-white/10"
               >
                 {item.label}
               </button>
             ))}
-            <button
-              type="button"
+            <PrimaryCta
               onClick={() => handleNav("second-opinion")}
-              className="w-full sf-cta-primary px-4 py-3 rounded-xl text-sm font-semibold text-white"
+              className="w-full px-4 py-3 text-sm"
             >
-              Free 15-Min Second Opinion
-            </button>
+              Book Free 15-Min Second Opinion
+            </PrimaryCta>
           </div>
         )}
       </div>

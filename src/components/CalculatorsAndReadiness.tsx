@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock, TrendingUp, Layers, GraduationCap, ArrowRight, RotateCcw, MessageCircle, CheckCircle2 } from "lucide-react";
-import { DISCLAIMERS, READINESS_QUESTIONS } from "../lib/data";
+import { DISCLAIMERS, READINESS_QUESTIONS, type AttachedPlannerNote } from "../lib/data";
 import {
   calcCostOfDelay,
   calcInflatedGoal,
@@ -11,14 +11,22 @@ import {
   formatInrFull,
 } from "../lib/finance";
 import { openTrackedWhatsApp } from "../lib/transport";
+import { ConversionNudge } from "./ConversionNudge";
+import { CtaReassurance, PrimaryCta, SecondaryCta } from "./Cta";
 
 interface CalcAndReadinessProps {
   onSendReadinessToForm: (score: number, label: string) => void;
+  onSendCalculatorToForm: (note: AttachedPlannerNote) => void;
+  delayFocusToken: number;
 }
 
 type CalcTab = "delay" | "sip" | "stepup" | "education";
 
-export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadinessProps) {
+export function CalculatorsAndReadiness({
+  onSendReadinessToForm,
+  onSendCalculatorToForm,
+  delayFocusToken,
+}: CalcAndReadinessProps) {
   const [tab, setTab] = useState<CalcTab>("delay");
 
   // Cost of Delay state
@@ -104,10 +112,182 @@ export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadin
     { id: "education", label: "Education Goal", icon: GraduationCap },
   ];
 
+  useEffect(() => {
+    if (delayFocusToken > 0) setTab("delay");
+  }, [delayFocusToken]);
+
+  const calculatorPrompt = useMemo(() => {
+    if (tab === "delay") {
+      const today = delayRows[0];
+      const wait3 = delayRows.find((row) => row.delayYears === 3) || delayRows[0];
+      return {
+        eyebrow: "Cost of waiting",
+        title: "Waiting 3 years adds " + formatInrFull(wait3.extraMonthlySip) + " every month",
+        body:
+          "For this " +
+          formatInrCompact(delayTarget) +
+          " goal, starting today is " +
+          formatInrFull(today.monthlySip) +
+          "/mo. The same goal after a 3-year wait is " +
+          formatInrFull(wait3.monthlySip) +
+          "/mo. Illustrative only. A second opinion checks whether your real SIPs still fit.",
+        whatsapp:
+          "Hello Shah Financial, I used the Cost of Delay calculator. Target " +
+          formatInrCompact(delayTarget) +
+          " in " +
+          delayYears +
+          " years at " +
+          delayReturn +
+          "% illustrative. Start today: " +
+          formatInrFull(today.monthlySip) +
+          "/mo. Wait 3 years: " +
+          formatInrFull(wait3.monthlySip) +
+          "/mo (+" +
+          formatInrFull(wait3.extraMonthlySip) +
+          "/mo). Source: Cost of Delay. I would like a Free 15-Min Second Opinion.",
+        note: {
+          title: "Cost of Delay attached",
+          detail:
+            formatInrCompact(delayTarget) +
+            " goal · " +
+            delayYears +
+            " years · start today " +
+            formatInrFull(today.monthlySip) +
+            "/mo · wait 3 years " +
+            formatInrFull(wait3.monthlySip) +
+            "/mo.",
+        },
+      };
+    }
+    if (tab === "sip") {
+      return {
+        eyebrow: "SIP snapshot",
+        title: formatInrFull(sipMonthly) + "/mo illustrates " + formatInrCompact(sipRes.futureValue),
+        body:
+          "Over " +
+          sipYears +
+          " years at " +
+          sipReturn +
+          "% a year, about " +
+          formatInrCompact(sipRes.totalInvested) +
+          " is invested and the rest is illustrative growth. A 15-minute second opinion checks whether the funds behind a SIP like this still match the goal.",
+        whatsapp:
+          "Hello Shah Financial, my SIP calculator shows " +
+          formatInrFull(sipMonthly) +
+          "/mo for " +
+          sipYears +
+          " years at " +
+          sipReturn +
+          "% illustrative, projecting " +
+          formatInrCompact(sipRes.futureValue) +
+          ". Source: SIP Calculator. I would like a Free 15-Min Second Opinion.",
+        note: {
+          title: "SIP calculator attached",
+          detail:
+            formatInrFull(sipMonthly) +
+            "/mo · " +
+            sipYears +
+            " years · illustrative value " +
+            formatInrCompact(sipRes.futureValue) +
+            ".",
+        },
+      };
+    }
+    if (tab === "stepup") {
+      return {
+        eyebrow: "Step-up snapshot",
+        title: "A " + stepPct + "% yearly step-up illustrates " + formatInrCompact(stepRes.futureValue),
+        body:
+          "Starting at " +
+          formatInrFull(stepMonthly) +
+          "/mo, that is " +
+          formatInrCompact(Math.max(0, stepRes.futureValue - flatCompare.futureValue)) +
+          " more than a flat SIP over " +
+          stepYears +
+          " years, on these assumptions. Bring the figure into a second opinion before treating it as a plan.",
+        whatsapp:
+          "Hello Shah Financial, my Step-Up SIP calculator starts at " +
+          formatInrFull(stepMonthly) +
+          "/mo with a " +
+          stepPct +
+          "% annual step-up for " +
+          stepYears +
+          " years, illustrating " +
+          formatInrCompact(stepRes.futureValue) +
+          ". Source: Step-Up SIP. I would like a Free 15-Min Second Opinion.",
+        note: {
+          title: "Step-Up SIP attached",
+          detail:
+            formatInrFull(stepMonthly) +
+            "/mo stepping up " +
+            stepPct +
+            "% · " +
+            stepYears +
+            " years · illustrative value " +
+            formatInrCompact(stepRes.futureValue) +
+            ".",
+        },
+      };
+    }
+    return {
+      eyebrow: "Education goal gap",
+      title: "This degree needs about " + formatInrFull(eduSip) + " a month",
+      body:
+        "A course costing " +
+        formatInrCompact(eduCost) +
+        " today is about " +
+        formatInrCompact(eduFuture) +
+        " in " +
+        eduYears +
+        " years at " +
+        eduInflation +
+        "% education inflation. The required SIP is illustrative. A second opinion maps it to the SIPs you already run.",
+      whatsapp:
+        "Hello Shah Financial, the Education Goal calculator shows a future cost of " +
+        formatInrCompact(eduFuture) +
+        " in " +
+        eduYears +
+        " years, needing about " +
+        formatInrFull(eduSip) +
+        "/mo. Source: Education Goal. I would like a Free 15-Min Second Opinion.",
+      note: {
+        title: "Education goal attached",
+        detail:
+          "Future cost " +
+          formatInrCompact(eduFuture) +
+          " in " +
+          eduYears +
+          " years · required SIP " +
+          formatInrFull(eduSip) +
+          "/mo.",
+      },
+    };
+  }, [
+    tab,
+    delayRows,
+    delayTarget,
+    delayYears,
+    delayReturn,
+    sipMonthly,
+    sipYears,
+    sipReturn,
+    sipRes,
+    stepMonthly,
+    stepPct,
+    stepYears,
+    stepRes,
+    flatCompare,
+    eduCost,
+    eduFuture,
+    eduYears,
+    eduInflation,
+    eduSip,
+  ]);
+
   const currentQ = READINESS_QUESTIONS[qIndex];
 
   return (
-    <section id="calculators" className="py-16 sm:py-20 bg-white border-y border-[#E2E8E4]">
+    <section id="calculators" className="sf-mist-band py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-16">
         {/* Part A: Tabbed Calculators */}
         <div className="space-y-6">
@@ -133,8 +313,8 @@ export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadin
                   className={
                     "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer " +
                     (active
-                      ? "bg-[#0F2942] text-white"
-                      : "bg-[#F3F6F4] text-[#475569] hover:text-[#0F2942]")
+                      ? "bg-[#0F2942] text-white shadow-md"
+                      : "bg-white text-[#475569] border border-[#CBD5E1] hover:text-[#0F2942]")
                   }
                 >
                   <Icon className="size-4" />
@@ -144,7 +324,7 @@ export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadin
             })}
           </div>
 
-          <div className="rounded-2xl border border-[#E2E8E4] bg-[#FAFBF9] p-6 sm:p-8">
+          <div id="cost-of-delay" className="rounded-2xl border border-white bg-white p-6 sm:p-8 shadow-lg shadow-[#0F2942]/5">
             {tab === "delay" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <div className="lg:col-span-5 space-y-5">
@@ -410,10 +590,20 @@ export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadin
               </div>
             )}
           </div>
+
+          <ConversionNudge
+            eyebrow={calculatorPrompt.eyebrow}
+            title={calculatorPrompt.title}
+            body={calculatorPrompt.body}
+            primaryLabel="Get My Portfolio Second Opinion"
+            onPrimary={() => onSendCalculatorToForm(calculatorPrompt.note)}
+            whatsappSource="calculator_nudge_whatsapp"
+            whatsappMessage={calculatorPrompt.whatsapp}
+          />
         </div>
 
         {/* Part B: 60-Second Goal Readiness Check */}
-        <div className="rounded-2xl border border-[#E2E8E4] bg-[#FAFBF9] p-6 sm:p-8">
+        <div className="rounded-2xl border border-white bg-white p-6 sm:p-8 shadow-lg shadow-[#0F2942]/5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
@@ -491,15 +681,14 @@ export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadin
                   </p>
 
                   <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-                    <button
-                      type="button"
+                    <PrimaryCta
                       onClick={() => onSendReadinessToForm(totalScore, scoreBand.label)}
-                      className="sf-cta-primary flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white cursor-pointer"
+                      className="flex-1 px-4 py-3 text-sm"
                     >
-                      Book Free 15-Min Review With This Score
-                    </button>
-                    <button
-                      type="button"
+                      Book Free 15-Min Second Opinion
+                    </PrimaryCta>
+                    <SecondaryCta
+                      icon={MessageCircle}
                       onClick={() =>
                         openTrackedWhatsApp(
                           "readiness_check_whatsapp",
@@ -507,15 +696,15 @@ export function CalculatorsAndReadiness({ onSendReadinessToForm }: CalcAndReadin
                             totalScore +
                             "/100 (" +
                             scoreBand.label +
-                            ") on the Goal Readiness Check and would like to discuss my next steps."
+                            ") on the Goal Readiness Check and would like a Free 15-Min Second Opinion. Source: Readiness Check."
                         )
                       }
-                      className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F3F6F4] text-sm font-medium text-[#0F4C3A] cursor-pointer"
+                      className="px-4 py-3 text-sm"
                     >
-                      <MessageCircle className="size-4 text-[#15803D]" />
-                      WhatsApp Score
-                    </button>
+                      Chat on WhatsApp
+                    </SecondaryCta>
                   </div>
+                  <CtaReassurance />
                 </div>
               )}
             </div>

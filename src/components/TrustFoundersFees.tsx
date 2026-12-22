@@ -1,11 +1,16 @@
 import { ExternalLink, Play, ShieldCheck, Star, UserRound, CheckCircle2, Info } from "lucide-react";
 import { BRAND, GOOGLE_REVIEWS } from "../lib/data";
+import { ConversionNudge } from "./ConversionNudge";
 
-export function TrustFoundersFees() {
+interface TrustFoundersFeesProps {
+  onBook: () => void;
+}
+
+export function TrustFoundersFees({ onBook }: TrustFoundersFeesProps) {
   const { prakash, darshini, pmsAprn } = BRAND.registrations;
 
   return (
-    <section id="founders-fees" className="py-16 sm:py-22 bg-white border-y border-[#E2E8E4]">
+    <section id="founders-fees" className="sf-mist-band py-16 sm:py-22">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-16">
         {/* Founders */}
         <div className="space-y-8">
@@ -25,7 +30,7 @@ export function TrustFoundersFees() {
             {[prakash, darshini].map((founder) => (
               <div
                 key={founder.arn}
-                className="lg:col-span-4 rounded-2xl border border-[#E2E8E4] bg-[#FAFBF9] p-6 flex flex-col justify-between space-y-5"
+                className="sf-lift lg:col-span-4 rounded-2xl border border-white bg-white p-6 flex flex-col justify-between space-y-5 shadow-sm border-t-4 border-t-[#0F4C3A]"
               >
                 <div className="space-y-4">
                   {/* Refined Portrait Placeholder Slot */}
@@ -88,7 +93,7 @@ export function TrustFoundersFees() {
         </div>
 
         {/* Plain-English "How We're Paid" */}
-        <div className="rounded-2xl border border-[#E2E8E4] bg-[#FAFBF9] p-6 sm:p-9 space-y-6">
+        <div className="rounded-2xl border border-white bg-white p-6 sm:p-9 space-y-6 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
@@ -148,6 +153,16 @@ export function TrustFoundersFees() {
           </div>
         </div>
 
+        <ConversionNudge
+          eyebrow="After the fee conversation"
+          title="The first conversation stays free, with no obligation to invest"
+          body="You have seen how a Regular plan pays for guidance, and how a Direct plan leaves the work with you. A 15-minute second opinion is a fit check: overlap, the goal gap, and which path suits how your family actually decides."
+          primaryLabel="Book Free 15-Min Second Opinion"
+          onPrimary={onBook}
+          whatsappSource="how_paid_nudge_whatsapp"
+          whatsappMessage="Hello Shah Financial, I read How We're Paid and would like a Free 15-Min Portfolio Second Opinion. Source: How We're Paid."
+        />
+
         {/* Verified Google Reviews */}
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -176,7 +191,7 @@ export function TrustFoundersFees() {
             {GOOGLE_REVIEWS.items.map((rev) => (
               <div
                 key={rev.author}
-                className="rounded-2xl border border-[#E2E8E4] bg-[#FAFBF9] p-6 flex flex-col justify-between space-y-4"
+                className="sf-lift rounded-2xl border border-white bg-white p-6 flex flex-col justify-between space-y-4 shadow-sm"
               >
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-0.5 text-[#85611F]">
@@ -195,6 +210,18 @@ export function TrustFoundersFees() {
               </div>
             ))}
           </div>
+
+          <ConversionNudge
+            eyebrow="From families who already called"
+            title="An unreviewed portfolio can wait another year — quietly"
+            body={GOOGLE_REVIEWS.countLabel + ". They describe a team that answers. If funds, nominations, or SIPs have not been looked at together this year, 15 minutes is the calm place to start."}
+            primaryLabel="Book Free 15-Min Second Opinion"
+            onPrimary={onBook}
+            whatsappSource="reviews_nudge_whatsapp"
+            whatsappMessage="Hello Shah Financial, I read your Google reviews and would like a Free 15-Min Portfolio Second Opinion. Source: Google Reviews."
+            showCall
+            callSource="reviews_nudge_call"
+          />
         </div>
       </div>
     </section>

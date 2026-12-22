@@ -49,7 +49,7 @@ const WHY_US = [
 
 export function AudienceAndWhy() {
   return (
-    <section className="py-16 sm:py-20 bg-white border-y border-[#E2E8E4]">
+    <section className="sf-sage-band py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-16">
         {/* Who We Serve */}
         <div className="space-y-8">
@@ -63,10 +63,13 @@ export function AudienceAndWhy() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {AUDIENCES.map((item) => (
+            {AUDIENCES.map((item, index) => (
               <div
                 key={item.title}
-                className="rounded-2xl border border-[#E2E8E4] bg-[#FAFBF9] p-5 space-y-3 hover:border-[#0F4C3A]/40 transition-colors"
+                className={
+                  "sf-lift rounded-2xl border border-white/80 bg-white p-5 space-y-3 shadow-sm border-t-4 " +
+                  ["border-t-[#0F4C3A]", "border-t-[#0F2942]", "border-t-[#85611F]", "border-t-[#146B4A]"][index]
+                }
               >
                 <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#0F4C3A]">
                   <item.icon className="size-5" />
@@ -80,7 +83,7 @@ export function AudienceAndWhy() {
           </div>
 
           {/* Honest Disqualifier */}
-          <div className="rounded-2xl border border-[#E2E8E4] bg-[#FBF7EE]/70 p-6 sm:p-7">
+          <div className="rounded-2xl border border-[#E5C98B]/50 bg-[#FBF7EE] p-6 sm:p-7 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-start gap-5">
               <div className="md:w-1/3 space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#85611F]">
@@ -117,7 +120,7 @@ export function AudienceAndWhy() {
             {WHY_US.map((card) => (
               <div
                 key={card.title}
-                className="rounded-2xl border border-[#E2E8E4] bg-white p-6 space-y-3 shadow-xs"
+                className="sf-lift rounded-2xl border border-white bg-white p-6 space-y-3 shadow-sm border-t-4 border-t-[#0F4C3A]"
               >
                 <div className="inline-flex size-10 items-center justify-center rounded-xl bg-[#0F2942] text-white">
                   <card.icon className="size-5" />
